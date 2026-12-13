@@ -118,32 +118,32 @@ export function Pipeline({ containerRef }: Props) {
         </filter>
 
         <linearGradient id={ids.glow} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="var(--color-violet)" stopOpacity="0.28" />
-          <stop offset="50%" stopColor="var(--color-cyan)" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="var(--color-violet)" stopOpacity="0.22" />
+          <stop offset="0%" stopColor="#052e16" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#22c55e" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#052e16" stopOpacity="0.35" />
         </linearGradient>
 
         <linearGradient id={ids.glass} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#e2eeff" stopOpacity="0.16" />
-          <stop offset="45%" stopColor="#93c5fd" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#1e293b" stopOpacity="0.24" />
+          <stop offset="0%" stopColor="#bef264" stopOpacity="0.22" />
+          <stop offset="50%" stopColor="#4ade80" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#166534" stopOpacity="0.24" />
         </linearGradient>
 
         <linearGradient id={ids.rim} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.34" />
-          <stop offset="50%" stopColor="#bae6fd" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#c7d2fe" stopOpacity="0.3" />
+          <stop offset="0%" stopColor="#f7fee7" stopOpacity="0.35" />
+          <stop offset="50%" stopColor="#a3e635" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#4ade80" stopOpacity="0.25" />
         </linearGradient>
 
         <linearGradient id={ids.core} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="var(--color-violet)" stopOpacity="0.8" />
-          <stop offset="50%" stopColor="var(--color-cyan)" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="var(--color-violet)" stopOpacity="0.7" />
+          <stop offset="0%" stopColor="#bef264" stopOpacity="0.88" />
+          <stop offset="50%" stopColor="#f7fee7" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#84cc16" stopOpacity="0.82" />
         </linearGradient>
 
         <linearGradient id={ids.pulse} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="var(--color-cyan)" stopOpacity="0.9" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#a3e635" stopOpacity="0.92" />
         </linearGradient>
 
         <linearGradient id={ids.maskGrad} x1="0" y1="0" x2="0" y2={geometry.height} gradientUnits="userSpaceOnUse">

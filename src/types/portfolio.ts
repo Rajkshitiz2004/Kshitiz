@@ -37,7 +37,7 @@ export interface Project {
   summary: string;
   /** Technologies used. */
   stack: string[];
-  /** Image path under /public. Omit to show a generated schematic. */
+  /** Image path under /public. Omit to show a live `liveUrl` website preview, or a generated schematic when neither is set. */
   preview?: string;
   previewAlt?: string;
   repoUrl?: string;
@@ -121,6 +121,8 @@ export interface Portfolio {
     summary: string[];
     /** PDF path under /public. */
     file: string;
+    /** Optional interactive HTML resume path under /public shown in the preview modal. */
+    previewFile?: string;
     facts: Fact[];
   };
   contact: {

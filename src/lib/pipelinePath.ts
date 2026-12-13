@@ -41,8 +41,8 @@ export function pointsToSmoothPath(points: Point3D[], tension = 0.45): string {
 }
 
 /**
- * Measures DOM anchors inside `container` and builds a continuous 3D spline:
- * About me origin -> Reel conical helix -> every Project preview -> graceful tail.
+ * Measures DOM anchors inside `container` and builds a continuous 3D light-stream spline:
+ * About Me origin -> Reel sweeping spiral/wave -> Projects preview weave -> post-Projects tail.
  */
 export function measurePipeline(container: HTMLElement): PipelineGeometry {
   const cRect = container.getBoundingClientRect();
@@ -52,7 +52,7 @@ export function measurePipeline(container: HTMLElement): PipelineGeometry {
   const points3d: Point3D[] = [];
   const nodes: Point3D[] = [];
 
-  // 1. About me section: emerges visibly inside About and weaves down past focus cards.
+  // 1. Beginning — About Me section: awakens inside About and weaves gently past focus cards.
   const origin = container.querySelector<HTMLElement>('[data-pipeline-origin]');
   if (origin) {
     const oRect = origin.getBoundingClientRect();
@@ -60,78 +60,83 @@ export function measurePipeline(container: HTMLElement): PipelineGeometry {
     const oTop = oRect.top - cRect.top;
     const oBottom = oRect.bottom - cRect.top;
     points3d.push(
-      { x: oLeft + oRect.width * 0.76, y: oTop + 24, z: 40 },
-      { x: oLeft + oRect.width * 0.24, y: oTop + oRect.height * 0.52, z: -48 },
-      { x: oLeft + oRect.width * 0.62, y: oBottom + 20, z: 52 },
+      { x: oLeft + oRect.width * 0.72, y: oTop + 18, z: 24 },
+      { x: oLeft + oRect.width * 0.34, y: oTop + oRect.height * 0.48, z: -44 },
+      { x: oLeft + oRect.width * 0.68, y: oBottom + 28, z: 42 },
     );
   }
 
-  // 2. Reel section: tilted 3D conical helix coil.
+  // 2. Reel transition: fluid wave & graceful 3D spiral sweeping across open space.
   const reel = container.querySelector<HTMLElement>('[data-pipeline-reel]');
   if (reel) {
     const rRect = reel.getBoundingClientRect();
     const rTop = rRect.top - cRect.top;
     const rH = Math.max(320, rRect.height);
-    const helixSpan = Math.min(rH * 0.62, 680);
-    const yStart = rTop + Math.max(40, (rH - helixSpan) * 0.38);
-    const yEnd = yStart + helixSpan;
-    const rStart = Math.min(width * 0.23, 240);
-    const rEnd = Math.min(width * 0.1, 105);
-    const turns = 2.05;
-    const steps = 22;
+    const spiralSpan = Math.min(rH * 0.68, 760);
+    const yStart = rTop + Math.max(48, (rH - spiralSpan) * 0.35);
+    const yEnd = yStart + spiralSpan;
+    const rOuter = Math.min(width * 0.28, 300);
+    const rInner = Math.min(width * 0.14, 150);
+    const turns = 1.65;
+    const steps = 20;
 
     for (let k = 0; k <= steps; k++) {
       const t = k / steps;
-      const angle = -Math.PI * 0.3 + t * Math.PI * 2 * turns;
-      const radius = rStart + (rEnd - rStart) * t;
+      const angle = -Math.PI * 0.25 + t * Math.PI * 2 * turns;
+      const radius = rOuter + (rInner - rOuter) * t;
       points3d.push({
         x: width * 0.5 + Math.cos(angle) * radius,
-        y: yStart + (yEnd - yStart) * t + Math.sin(angle) * radius * 0.34,
-        z: Math.sin(angle) * radius * 0.95,
+        y: yStart + (yEnd - yStart) * t + Math.sin(angle) * radius * 0.28,
+        z: Math.sin(angle) * 95,
       });
     }
   }
 
-  // 3. Projects section: connects smoothly through every project preview frame.
+  // 3. Projects journey: sweeps behind/around cards & project previews with organic 3D bends.
   const previewEls = container.querySelectorAll<HTMLElement>('[data-pipeline-node]');
   previewEls.forEach((el, index) => {
     const nRect = el.getBoundingClientRect();
     const p: Point3D = {
-      x: nRect.left - cRect.left + nRect.width * 0.5,
+      x: nRect.left - cRect.left + nRect.width * (index % 2 === 0 ? 0.56 : 0.44),
       y: nRect.top - cRect.top + nRect.height * 0.5,
-      z: index % 2 === 0 ? 58 : -58,
+      z: index % 2 === 0 ? 64 : -64,
     };
     nodes.push(p);
 
-    // On narrow viewports where previews stack full-width, add an organic arc in the gap.
-    if (width < 768 && points3d.length > 0) {
+    // Add a fluid S-curve bend in the open space between projects across all screen sizes.
+    if (points3d.length > 0) {
       const prev = points3d[points3d.length - 1]!;
-      const sway = index % 2 === 0 ? width * 0.2 : width * 0.8;
+      const midY = (prev.y + p.y) * 0.5;
+      const swing = width < 768 ? (index % 2 === 0 ? 0.18 : 0.82) : index % 2 === 0 ? 0.22 : 0.78;
       points3d.push({
-        x: sway,
-        y: (prev.y + p.y) * 0.5,
-        z: index % 2 === 0 ? -42 : 42,
+        x: width * swing,
+        y: midY,
+        z: index % 2 === 0 ? -54 : 54,
       });
     }
 
     points3d.push(p);
   });
 
-  // 4. Tail exit below the final project.
+  // 4. Ending — immediately after Projects: converges gently before dissolving.
   const endEl = container.querySelector<HTMLElement>('[data-pipeline-end]');
   if (endEl) {
     const eRect = endEl.getBoundingClientRect();
-    const tailY = Math.min(height - 28, eRect.bottom - cRect.top + 96);
-    points3d.push({ x: width * 0.5, y: tailY, z: 24 });
+    const tailStart = eRect.bottom - cRect.top + 36;
+    const tailEnd = Math.min(height - 20, eRect.bottom - cRect.top + 115);
+    points3d.push(
+      { x: width * 0.56, y: Math.min(height - 45, tailStart), z: 32 },
+      { x: width * 0.5, y: tailEnd, z: 0 },
+    );
   } else if (points3d.length > 0) {
     const last = points3d[points3d.length - 1]!;
-    points3d.push({ x: width * 0.5, y: Math.min(height - 28, last.y + 140), z: 24 });
+    points3d.push({ x: width * 0.5, y: Math.min(height - 20, last.y + 130), z: 0 });
   }
 
   return {
     width,
     height,
-    path: pointsToSmoothPath(points3d, 0.45),
+    path: pointsToSmoothPath(points3d, 0.48),
     points3d,
     nodes,
   };

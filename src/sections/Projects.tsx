@@ -3,12 +3,13 @@ import { portfolio } from '../data/portfolio.config';
 import type { Project } from '../types/portfolio';
 import type { Section } from '../lib/sections';
 import { scrollToSection } from '../lib/scroll';
-import { pad } from '../lib/utils';
+import { pad, isPlaceholder } from '../lib/utils';
 import { useTilt } from '../hooks/usePointerEffect';
 import { SectionShell } from '../components/ui/SectionShell';
 import { Dialog } from '../components/ui/Dialog';
 import { ExternalLink } from '../components/ui/ExternalLink';
 import { Schematic } from '../components/ui/Schematic';
+import { WebsitePreview } from '../components/ui/WebsitePreview';
 
 const anchor = (p: Project) => `case-${p.id}`;
 
@@ -31,10 +32,14 @@ function Preview({ project, index, onOpen }: { project: Project; index: number; 
     if (pill.current) pill.current.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`;
   };
 
+  const hasLiveUrl = !!project.liveUrl && !isPlaceholder(project.liveUrl);
+
   return (
     <button ref={tilt} type="button" onClick={onOpen} onPointerMove={follow} className="preview frame aspect-[16/10] w-full" aria-label={`View case: ${project.title}`}>
       {project.preview ? (
         <img src={project.preview} alt={project.previewAlt ?? ''} loading="lazy" className="h-full w-full object-cover" />
+      ) : hasLiveUrl ? (
+        <WebsitePreview url={project.liveUrl!} title={project.title} seed={index + 1} />
       ) : (
         <Schematic seed={index + 1} />
       )}
@@ -114,6 +119,16 @@ export function Projects({ section }: { section: Section }) {
       <Dialog title={open?.title ?? ''} open={!!open} onClose={() => setOpenId(null)} variant="drawer">
         {open && (
           <>
+            {open.liveUrl && !isPlaceholder(open.liveUrl) && (
+              <div className="frame mb-6 aspect-[16/10] w-full">
+                <WebsitePreview
+                  url={open.liveUrl}
+                  title={open.title}
+                  seed={projects.findIndex((p) => p.id === open.id) + 1}
+                  interactive
+                />
+              </div>
+            )}
             <p className="text-lg">{open.summary}</p>
             {open.details?.map((d) => (
               <p key={d} className="mt-4 text-muted">

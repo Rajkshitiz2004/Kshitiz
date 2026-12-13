@@ -124,7 +124,7 @@ export function Journey({ section, next, children }: Props) {
       ScrollTrigger.create({
         trigger: runway.current,
         // Narrow screens wait until the gap under the section is well in view.
-        start: beside ? 'top 65%' : 'top 30%',
+        start: beside ? 'top 68%' : 'top 55%',
         end: 'max',
         onToggle: (self) => (runOff.current = self.isActive),
         onRefresh: (self) => (runOff.current = self.isActive),
@@ -224,7 +224,12 @@ export function Journey({ section, next, children }: Props) {
         {next && <div ref={landingSpot} className="pointer-events-none h-[52svh] lg:hidden" aria-hidden="true" />}
         {children}
       </div>
-      <div ref={runway} data-nav={next?.id ?? section.id} className="pointer-events-none h-[130svh] lg:h-svh" aria-hidden="true">
+      <div
+        ref={runway}
+        data-nav={next?.id ?? section.id}
+        className={`pointer-events-none ${next ? 'h-[42svh] lg:h-8' : 'h-[100svh]'}`}
+        aria-hidden="true"
+      >
         {!next && <div ref={landingSpot} className="h-[52svh]" />}
       </div>
     </div>

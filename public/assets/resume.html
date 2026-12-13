@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kshitiz Raj — Software Developer Intern &amp; Founder | Interactive 3D Resume</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    :root {
+      --bg-outer: #090a0a;
+      --bg-sheet: #131414;
+      --bg-card: #222423;
+      --bg-card-elevated: #2a2c2b;
+      --accent-mint: #32f28b;
+      --accent-emerald: #23b56c;
+      --accent-emerald-deep: #1e9e5d;
+      --text-primary: #f5f5f5;
+      --text-secondary: #cfcfcf;
+      --text-muted: #a6aba8;
+      --text-dark: #0e1210;
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --border-card: rgba(255, 255, 255, 0.08);
+      --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+      --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --radius-sheet: 22px;
+      --radius-card: 16px;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Targeted resets (no global * reset) */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    h1, h2, h3, p, ul, li, figure {
+      margin: 0;
+      padding: 0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :where(a:any-link, button):focus-visible {
+      outline: 3px solid var(--accent-mint);
+      outline-offset: 3px;
+    }
+
+    /* Screen toolbar (hidden when printing to 1-page PDF) */
+    .control-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 50;
+      width: min(210mm, calc(100vw - 24px));
+      margin: 12px auto 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(25, 27, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(50, 242, 139, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .control-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.4px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-mint);
+      box-shadow: 0 0 10px var(--accent-mint);
+    }
+
+    .control-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #1d1f1e;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      min-block-size: 30px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #2b2e2c;
+      border-color: var(--accent-mint);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--accent-mint);
+      color: var(--text-dark);
+      border-color: var(--accent-mint);
+      font-weight: 800;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: #5affaa;
+    }
+
+    .stage {
+      padding: 14px 12px 28px;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Main A4 Poster Sheet */
+    .resume-sheet {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      background: var(--bg-sheet);
+      border-radius: var(--radius-sheet);
+      padding: 6.5mm 8.5mm 6.5mm 8.5mm;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 3mm;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(255, 255, 255, 0.09);
+      transform-style: preserve-3d;
+    }
+
+    /* Subtle ambient studio glow */
+    .resume-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 78% 14%, rgba(50, 242, 139, 0.08), transparent 40%),
+        radial-gradient(circle at 18% 88%, rgba(50, 242, 139, 0.06), transparent 42%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 3D Chrome Canvases */
+    .webgl-chrome-top {
+      position: absolute;
+      top: 9mm;
+      right: -2mm;
+      width: 68mm;
+      height: 64mm;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .webgl-chrome-bottom {
+      position: absolute;
+      bottom: -3mm;
+      left: 26mm;
+      width: 68mm;
+      height: 20mm;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Top 3-column micro bar */
+    .top-micro-bar {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      font-size: 6.8pt;
+      font-weight: 600;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: #dedede;
+    }
+
+    .top-micro-bar span:nth-child(2) {
+      text-align: center;
+    }
+
+    .top-micro-bar span:last-child {
+      text-align: right;
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: 44mm 1fr;
+      gap: 6mm;
+      align-items: stretch;
+    }
+
+    /* Left Portrait + Green Footer Badge */
+    .portrait-card {
+      border-radius: 15px;
+      overflow: hidden;
+      background: #d8dad9;
+      display: flex;
+      flex-direction: column;
+      height: 55mm;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+      transition: transform 0.35s var(--ease-out-expo);
+    }
+
+    .portrait-visual {
+      flex: 1;
+      position: relative;
+      background: linear-gradient(155deg, #e5e7e6 0%, #c4c8c6 55%, #aeb3b0 100%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .portrait-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .portrait-visual.has-photo img {
+      display: block;
+    }
+
+    .portrait-visual.has-photo .avatar-svg {
+      display: none;
+    }
+
+    .avatar-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .portrait-badge {
+      background: var(--accent-mint);
+      color: var(--text-dark);
+      padding: 2mm 1.8mm;
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 8.6pt;
+      line-height: 1.04;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+    }
+
+    /* Right Hero Typography + Stars */
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 0;
+    }
+
+    .hero-name {
+      font-family: var(--font-display);
+      text-transform: uppercase;
+      line-height: 0.84;
+      letter-spacing: 0.6px;
+      user-select: text;
+    }
+
+    .hero-name .first-name {
+      display: block;
+      font-size: 68pt;
+      color: var(--accent-mint);
+      text-shadow: 0 6px 24px rgba(50, 242, 139, 0.16);
+    }
+
+    .hero-name .last-name {
+      display: block;
+      font-size: 68pt;
+      color: #ffffff;
+      margin-top: 1mm;
+    }
+
+    .sparkle-row {
+      display: flex;
+      align-items: center;
+      gap: 2.8mm;
+      margin-top: 2mm;
+    }
+
+    .sparkle-star {
+      width: 6.4mm;
+      height: 6.4mm;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center;
+    }
+
+    .sparkle-star svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .sparkle-star.mint svg path {
+      fill: var(--accent-mint);
+    }
+
+    .sparkle-star.white svg path {
+      fill: #ffffff;
+    }
+
+    /* Summary */
+    .summary-section {
+      position: relative;
+      z-index: 3;
+    }
+
+    .section-heading {
+      font-size: 9.2pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      margin-bottom: 1.2mm;
+    }
+
+    .summary-text {
+      font-size: 7.3pt;
+      line-height: 1.32;
+      color: var(--text-secondary);
+    }
+
+    .summary-text strong {
+      color: var(--accent-mint);
+      font-weight: 700;
+    }
+
+    /* Main Lower Split */
+    .lower-grid {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 44.5% 1fr;
+      gap: 4.5mm;
+      min-height: 0;
+    }
+
+    .left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2.6mm;
+    }
+
+    .right-stack {
+      position: relative;
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      padding-left: 4.5mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 3mm;
+    }
+
+    /* Bento Cards (Education, Skills, Achievements) */
+    .bento-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 3.1mm 3.5mm;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      transition: transform 0.28s var(--ease-out-expo), border-color 0.25s ease, box-shadow 0.28s ease;
+      transform-style: preserve-3d;
+    }
+
+    .bento-card:hover {
+      border-color: rgba(50, 242, 139, 0.38);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.4mm;
+    }
+
+    .card-top .section-heading {
+      margin-bottom: 0;
+    }
+
+    .hamburger-icon {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75mm;
+      width: 4.2mm;
+      opacity: 0.72;
+    }
+
+    .hamburger-icon span {
+      display: block;
+      height: 0.32mm;
+      width: 100%;
+      background: #d8d8d8;
+      border-radius: 1px;
+    }
+
+    /* Education */
+    .edu-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 2mm;
+      font-size: 7.3pt;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.24;
+    }
+
+    .edu-years {
+      color: var(--accent-mint);
+      font-weight: 700;
+      white-space: nowrap;
+      font-size: 7.1pt;
+    }
+
+    .edu-sub {
+      font-size: 6.95pt;
+      color: var(--text-secondary);
+      margin-top: 0.5mm;
+      line-height: 1.24;
+    }
+
+    /* Skills */
+    .skills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25mm;
+    }
+
+    .skill-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55mm;
+    }
+
+    .skill-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.3mm;
+      align-self: flex-start;
+      padding: 0.45mm 2.1mm;
+      border-radius: 999px;
+      font-size: 6.45pt;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .skill-pill::before {
+      content: "";
+      width: 1.1mm;
+      height: 1.1mm;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .skill-pill.mint {
+      background: var(--accent-mint);
+      color: var(--text-dark);
+    }
+
+    .skill-pill.mint::before {
+      background: var(--text-dark);
+    }
+
+    .skill-pill.dark {
+      background: #171818;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .skill-pill.dark::before {
+      background: #ffffff;
+    }
+
+    .skill-items {
+      font-size: 6.35pt;
+      line-height: 1.24;
+      color: var(--text-secondary);
+      padding-left: 0.6mm;
+    }
+
+    /* Achievements Card */
+    .ach-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85mm;
+    }
+
+    .ach-list li {
+      position: relative;
+      padding-left: 2.8mm;
+      font-size: 6.25pt;
+      line-height: 1.22;
+      color: var(--text-secondary);
+    }
+
+    .ach-list li::before {
+      content: "✦";
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 5.8pt;
+      color: var(--accent-mint);
+    }
+
+    .ach-list li:nth-child(even)::before {
+      color: #ffffff;
+    }
+
+    .ach-list strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* Right Column: Experience + Projects */
+    .exp-block, .projects-block {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .exp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 2mm;
+    }
+
+    .exp-title {
+      font-size: 7.45pt;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .exp-company {
+      font-size: 7.15pt;
+      font-weight: 600;
+      color: var(--accent-mint);
+    }
+
+    .exp-body {
+      display: grid;
+      grid-template-columns: 16mm 1fr;
+      gap: 2mm;
+      margin-top: 0.7mm;
+    }
+
+    .exp-date {
+      font-size: 6.65pt;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .compact-bullets {
+      list-style: disc;
+      padding-left: 3.1mm;
+    }
+
+    .compact-bullets li {
+      font-size: 6.55pt;
+      line-height: 1.24;
+      color: var(--text-secondary);
+      margin-bottom: 0.45mm;
+    }
+
+    .compact-bullets li:last-child {
+      margin-bottom: 0;
+    }
+
+    .project-item {
+      margin-bottom: 2.1mm;
+    }
+
+    .project-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .project-title {
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.22;
+    }
+
+    .project-stack {
+      font-size: 6.35pt;
+      font-weight: 600;
+      color: var(--accent-mint);
+      margin-top: 0.3mm;
+      margin-bottom: 0.4mm;
+      line-height: 1.2;
+    }
+
+    /* Bottom-Right Green Contact Card */
+    .contact-card {
+      position: relative;
+      z-index: 7;
+      margin-top: auto;
+      background: linear-gradient(135deg, #27c876 0%, #20a762 100%);
+      color: #ffffff;
+      border-radius: var(--radius-card);
+      padding: 3mm 3.6mm;
+      box-shadow: 0 12px 26px rgba(35, 181, 108, 0.25);
+      transition: transform 0.28s var(--ease-out-expo);
+      transform-style: preserve-3d;
+    }
+
+    .contact-card .section-heading {
+      color: #ffffff;
+      margin-bottom: 1.4mm;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.35mm 2.5mm;
+    }
+
+    .contact-line {
+      display: flex;
+      align-items: center;
+      gap: 1.6mm;
+      font-size: 6.65pt;
+      font-weight: 600;
+      color: #ffffff;
+      min-width: 0;
+    }
+
+    .contact-line.full {
+      grid-column: 1 / -1;
+    }
+
+    .contact-line a {
+      color: #ffffff;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    .contact-line a:hover {
+      text-decoration: underline;
+    }
+
+    .c-icon {
+      width: 4.1mm;
+      height: 4.1mm;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #1a8e53;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .c-icon svg {
+      width: 2.3mm;
+      height: 2.3mm;
+      fill: currentColor;
+    }
+
+    /* Animations (only under prefers-reduced-motion: no-preference and when not paused) */
+    @keyframes floatReveal {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% {
+        transform: scale(1) rotate(0deg);
+      }
+      50% {
+        transform: scale(1.16) rotate(45deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.motion-paused) .animate-in {
+        animation: floatReveal 0.7s var(--ease-out-expo) both;
+      }
+
+      body:not(.motion-paused) .delay-1 { animation-delay: 0.06s; }
+      body:not(.motion-paused) .delay-2 { animation-delay: 0.12s; }
+      body:not(.motion-paused) .delay-3 { animation-delay: 0.18s; }
+      body:not(.motion-paused) .delay-4 { animation-delay: 0.24s; }
+      body:not(.motion-paused) .delay-5 { animation-delay: 0.30s; }
+
+      body:not(.motion-paused) .sparkle-star {
+        animation: starTwinkle 3.4s ease-in-out infinite;
+      }
+
+      body:not(.motion-paused) .sparkle-star:nth-child(2) { animation-delay: 0.35s; }
+      body:not(.motion-paused) .sparkle-star:nth-child(3) { animation-delay: 0.7s; }
+      body:not(.motion-paused) .sparkle-star:nth-child(4) { animation-delay: 1.05s; }
+      body:not(.motion-paused) .sparkle-star:nth-child(5) { animation-delay: 1.4s; }
+      body:not(.motion-paused) .sparkle-star:nth-child(6) { animation-delay: 1.75s; }
+    }
+
+    /* Ensure final state is always visible when paused or reduced motion */
+    body.motion-paused .animate-in,
+    body.motion-paused .sparkle-star {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    /* Print / PDF Export rules: strict 1-page A4 */
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        background: var(--bg-sheet);
+      }
+
+      .control-bar {
+        display: none !important;
+      }
+
+      .stage {
+        padding: 0;
+      }
+
+      .resume-sheet {
+        border-radius: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+      }
+
+      .animate-in, .sparkle-star {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Accessible Controls (hidden in PDF print) -->
+  <nav class="control-bar" aria-label="Resume interactive controls">
+    <div class="control-brand">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>Kshitiz Raj · Interactive 3D Resume</span>
+    </div>
+    <div class="control-actions">
+      <button type="button" id="print-pdf-btn" class="ctrl-btn primary">Export as PDF</button>
+    </div>
+  </nav>
+
+  <div class="stage">
+    <main class="resume-sheet" id="resume-sheet">
+      <!-- Real-time WebGL 3D Chrome Helices -->
+      <canvas id="chrome-top" class="webgl-chrome-top" aria-hidden="true"></canvas>
+      <canvas id="chrome-bottom" class="webgl-chrome-bottom" aria-hidden="true"></canvas>
+
+      <!-- Top 3-Column Micro Header -->
+      <header class="top-micro-bar animate-in">
+        <span>Software Developer Intern</span>
+        <span>Founder</span>
+        <span>Resume</span>
+      </header>
+
+      <!-- Hero Section -->
+      <section class="hero animate-in delay-1" aria-label="Introduction">
+        <div class="portrait-card" data-tilt>
+          <div class="portrait-visual" id="portrait-visual">
+            <img id="portrait-img" alt="Kshitiz Raj portrait" src="/assets/Pic.png" />
+              <defs>
+                <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e9ebea" />
+                  <stop offset="100%" stop-color="#b8beba" />
+                </linearGradient>
+                <linearGradient id="bustGrad" x1="0" y1="0" x2="0.8" y2="1">
+                  <stop offset="0%" stop-color="#353937" />
+                  <stop offset="55%" stop-color="#191b1a" />
+                  <stop offset="100%" stop-color="#0b0c0c" />
+                </linearGradient>
+                <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65" />
+                  <stop offset="100%" stop-color="#32f28b" stop-opacity="0.25" />
+                </linearGradient>
+              </defs>
+          </div>
+          <div class="portrait-badge">Software Developer Intern · Founder</div>
+        </div>
+
+        <div class="hero-right">
+          <h1 class="hero-name">
+            <span class="first-name">KSHITIZ</span>
+            <span class="last-name">RAJ</span>
+          </h1>
+          <div class="sparkle-row" aria-hidden="true">
+            <span class="sparkle-star mint"><svg viewBox="0 0 24 24"><path d="M12 0L14.9 9.1L24 12L14.9 14.9L12 24L9.1 14.9L0 12L9.1 9.1Z"/></svg></span>
+            <span class="sparkle-star white"><svg viewBox="0 0 24 24"><path d="M12 0L14.9 9.1L24 12L14.9 14.9L12 24L9.1 14.9L0 12L9.1 9.1Z"/></svg></span>
+            <span class="sparkle-star mint"><svg viewBox="0 0 24 24"><path d="M12 0L14.9 9.1L24 12L14.9 14.9L12 24L9.1 14.9L0 12L9.1 9.1Z"/></svg></span>
+            <span class="sparkle-star white"><svg viewBox="0 0 24 24"><path d="M12 0L14.9 9.1L24 12L14.9 14.9L12 24L9.1 14.9L0 12L9.1 9.1Z"/></svg></span>
+            <span class="sparkle-star mint"><svg viewBox="0 0 24 24"><path d="M12 0L14.9 9.1L24 12L14.9 14.9L12 24L9.1 14.9L0 12L9.1 9.1Z"/></svg></span>
+            <span class="sparkle-star white"><svg viewBox="0 0 24 24"><path d="M12 0L14.9 9.1L24 12L14.9 14.9L12 24L9.1 14.9L0 12L9.1 9.1Z"/></svg></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Professional Summary -->
+      <section class="summary-section animate-in delay-2" aria-labelledby="heading-summary">
+        <h2 class="section-heading" id="heading-summary">Professional Summary</h2>
+        <p class="summary-text">
+          B.Tech Computer Science Engineering student specializing in AI &amp; ML, with strong skills in full-stack development, problem-solving, and AI-powered application development. Passionate about building scalable, innovative tech solutions and seeking opportunities as a <strong>Software Developer / Full-Stack Developer Intern</strong>.
+        </p>
+      </section>
+
+      <!-- Lower Bento Grid -->
+      <div class="lower-grid">
+        <!-- Left Stack: Education, Skills, Achievements -->
+        <div class="left-stack">
+          <section class="bento-card animate-in delay-3" data-tilt aria-labelledby="heading-edu">
+            <div class="card-top">
+              <h2 class="section-heading" id="heading-edu">Education</h2>
+              <div class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+            <div class="edu-row">
+              <span>Newton School of Technology, Ajeenkya D.Y. Patil University</span>
+              <span class="edu-years">2025 – 2029</span>
+            </div>
+            <div class="edu-sub">B.Tech in CSE (AI&amp;ML) &nbsp;|&nbsp; CGPA: 8.35/10</div>
+          </section>
+
+          <section class="bento-card animate-in delay-4" data-tilt aria-labelledby="heading-skills">
+            <div class="card-top">
+              <h2 class="section-heading" id="heading-skills">Skills</h2>
+              <div class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+            <div class="skills-list">
+              <div class="skill-row">
+                <span class="skill-pill mint">Languages</span>
+                <span class="skill-items">Python, JavaScript, TypeScript, SQL, Bash, PowerShell, Zsh</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill dark">Frameworks &amp; Libraries</span>
+                <span class="skill-items">React.js, React Native, Angular, Vue.js, Node.js, Express.js, FastAPI, Electron, Tailwind CSS, TensorFlow, PyTorch, Scikit-learn, Pandas, NumPy, Hugging Face Transformers</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill mint">Databases &amp; ORM</span>
+                <span class="skill-items">PostgreSQL, MongoDB, Neo4j, Pinecone, Supabase, Firebase, Prisma, TypeORM</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill dark">Cloud &amp; Deployment</span>
+                <span class="skill-items">AWS, Google Cloud Platform (GCP), Vercel, Netlify, Render</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill mint">DevOps &amp; Version Control</span>
+                <span class="skill-items">Docker, Git, GitHub, GitHub Actions, GitLab CI</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill dark">Development &amp; Design Tools</span>
+                <span class="skill-items">Linux, VS Code, Cursor, Figma</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill mint">AI Tools &amp; Platforms</span>
+                <span class="skill-items">ChatGPT, Claude, Claude Code, Gemini, Microsoft Copilot, Perplexity AI, Grok, DeepSeek, GitHub Copilot, v0, Replit Agent, DALL·E, Leonardo.ai, NotebookLM, Gamma, Hugging Face, Ollama, LM Studio, n8n</span>
+              </div>
+              <div class="skill-row">
+                <span class="skill-pill dark">Strengths</span>
+                <span class="skill-items">Problem-Solving, Analytical Thinking, Adaptability, Teamwork, Technical Communication, Continuous Learning, Project Development</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="bento-card animate-in delay-5" data-tilt aria-labelledby="heading-ach">
+            <div class="card-top">
+              <h2 class="section-heading" id="heading-ach">Achievements</h2>
+              <div class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+            <ul class="ach-list">
+              <li><strong>Smart India Hackathon (SIH) 2025</strong> — Participated in a national-level innovation hackathon.</li>
+              <li><strong>Nirmaan 2.0 Hackathon 2025</strong> — Participated in an innovation and development hackathon.</li>
+              <li><strong>OverClock 2025</strong> — Participated in a 24-hour hackathon.</li>
+              <li><strong>Construct 2025 Hackathon</strong> — Participated in a competitive software development hackathon.</li>
+              <li><strong>Impact India 2025 Hackathon</strong> — Participated in a technology-driven innovation hackathon.</li>
+              <li><strong>Hackron 2.0 2025</strong> — Participated in a hackathon focused on collaborative problem-solving.</li>
+              <li><strong>Tekron 2.0 2025</strong> — Participated in a technology and software development hackathon.</li>
+              <li><strong>College Internal 24-Hour Hackathon</strong> — Participated in an intensive collaborative coding event.</li>
+              <li><strong>Hacktoberfest 2026</strong> — Participated in an open-source contribution initiative.</li>
+              <li><strong>URJA Adventures — Personal Project (Ongoing)</strong> — Developing a full-stack travel-tech marketplace integrating trip discovery, booking workflows, and AI-powered travel planning.</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Right Stack: Experience, Projects, Green Contact Card -->
+        <div class="right-stack">
+          <section class="exp-block animate-in delay-3" aria-labelledby="heading-exp">
+            <h2 class="section-heading" id="heading-exp">Experience</h2>
+            <div class="exp-header">
+              <span class="exp-title">Startup</span>
+              <span class="exp-company">URJA</span>
+            </div>
+            <div class="exp-body">
+              <div class="exp-date">Established<br />in 2026</div>
+              <ul class="compact-bullets">
+                <li>Conceptualizing and developing a full-stack travel-tech marketplace that enables trip organizers to list travel packages and travellers to discover, plan, and book experiences through a unified platform.</li>
+                <li>Designing and architecting scalable web applications with modern technologies, integrating AI-powered itinerary planning, multi-role dashboards, booking workflows, and real-time communication to enhance travel experiences.</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="projects-block animate-in delay-4" aria-labelledby="heading-proj">
+            <h2 class="section-heading" id="heading-proj">Projects</h2>
+
+            <article class="project-item">
+              <h3 class="project-title">NyayaMitra: Legal Rights Awareness Assistant (HackLegaly)</h3>
+              <div class="project-stack">React 19, TypeScript, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Docker, PyMuPDF</div>
+              <ul class="compact-bullets">
+                <li>A legal literacy tool for Indian tenants, employees and consumers. It explains contracts in plain language, based on Indian law.</li>
+                <li>Built the privacy layer: it redacts Aadhaar, PAN and bank details, and the backend blocks AI processing (HTTP 403) unless the user has consented to that exact document. Uses a 27-entity database. Built for Hacktoberfest and deployed on Vercel.</li>
+              </ul>
+            </article>
+
+            <article class="project-item">
+              <h3 class="project-title">RajBhasha AI (SEM3MajorProjectSubmission) &#x1F465;</h3>
+              <div class="project-stack">React, Node.js, Express, Prisma, PostgreSQL, Hugging Face Transformers, JWT</div>
+              <ul class="compact-bullets">
+                <li>Translates government portal pages from English to Hindi right in the page, using a glossary of official terms plus a local AI model.</li>
+                <li>Built the DOM translation engine (TreeWalker, a MutationObserver guard against repeat translation, one-click restore) and a database designed to BCNF. Semester 3 major project, deployed.</li>
+              </ul>
+            </article>
+
+            <article class="project-item">
+              <h3 class="project-title">ToDo: Full-Stack Mobile App (AD-MAD_SEM3Project)</h3>
+              <div class="project-stack">React Native, Expo, Node.js, Express, PostgreSQL, Prisma, Google OAuth</div>
+              <ul class="compact-bullets">
+                <li>An Android task manager with reminders, a calendar view, a progress dashboard and themes.</li>
+                <li>Built the REST API (auth, tasks, reminders, notifications), a background worker that sends reminders, input validation and API tests.</li>
+              </ul>
+            </article>
+
+            <article class="project-item">
+              <h3 class="project-title">api-response-kit-kshitiz: NPM Package + Playground (npmPackage_website)</h3>
+              <div class="project-stack">Node.js, Express, NPM</div>
+              <ul class="compact-bullets">
+                <li>A published npm library that standardises Express API responses, pagination and error handling, with zero dependencies.</li>
+                <li>Wrote and published the package and built a live playground backend that runs it. Real npm package, deployed.</li>
+              </ul>
+            </article>
+
+            <article class="project-item">
+              <h3 class="project-title">Inventory Demand Forecasting Tool &#x1F465;</h3>
+              <div class="project-stack">React, FastAPI, Python, statsmodels (Holt-Winters), SQLite</div>
+              <ul class="compact-bullets">
+                <li>Predicts demand for each product so small retailers can plan restocking.</li>
+                <li>README role: Backend Developer (API design, model implementation). Hackathon project for NOOBS Club, deployed.</li>
+              </ul>
+            </article>
+          </section>
+
+          <section class="contact-card animate-in delay-5" data-tilt aria-labelledby="heading-contact">
+            <h2 class="section-heading" id="heading-contact">Contact</h2>
+            <div class="contact-grid">
+              <div class="contact-line">
+                <span class="c-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+                </span>
+                <span>8544548582</span>
+              </div>
+              <div class="contact-line">
+                <span class="c-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></svg>
+                </span>
+                <span>Pune, Maharashtra</span>
+              </div>
+              <div class="contact-line full">
+                <span class="c-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                </span>
+                <a href="mailto:rajkshitiz816@gmail.com">rajkshitiz816@gmail.com</a>
+              </div>
+              <div class="contact-line">
+                <span class="c-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                </span>
+                <span>LinkedIn URL</span>
+              </div>
+              <div class="contact-line">
+                <span class="c-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.95c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 015.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0023.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                </span>
+                <a href="https://github.com/Rajkshitiz2004">github.com/Rajkshitiz2004</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let motionPaused = motionQuery.matches;
+      let pointerX = 0;
+      let pointerY = 0;
+
+      const syncMotionUI = () => {
+        document.body.classList.toggle('motion-paused', motionPaused);
+      };
+      syncMotionUI();
+      motionQuery.addEventListener('change', (e) => {
+        motionPaused = e.matches;
+        syncMotionUI();
+      });
+
+      const downloadBtn = document.getElementById('print-pdf-btn');
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', () => {
+          const link = document.createElement('a');
+          link.href = '/assets/3D_Resume.pdf';
+          link.download = '3D_Resume.pdf';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        });
+      }
+
+      // Interactive 3D tilt on Bento cards
+      const tiltCards = document.querySelectorAll('[data-tilt]');
+      window.addEventListener('pointermove', (e) => {
+        pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+
+      tiltCards.forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+          if (motionPaused) return;
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `perspective(700px) rotateX(${(-y * 4.5).toFixed(2)}deg) rotateY(${(x * 5.5).toFixed(2)}deg) translateZ(4px)`;
+        });
+        card.addEventListener('pointerleave', () => {
+          card.style.transform = '';
+        });
+      });
+
+      // Procedural 3D Liquid-Chrome Tube Renderer (Z-buffered 2D Canvas 3D engine — works in live 60fps & PDF print)
+      function buildTubeQuads(curveFn, segs, radialSegs, radiusFn) {
+        const pts = [];
+        const tangents = [];
+        const eps = 0.002;
+
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const p = curveFn(t);
+          const pNext = curveFn(Math.min(1, t + eps));
+          const pPrev = curveFn(Math.max(0, t - eps));
+          const tx = pNext[0] - pPrev[0];
+          const ty = pNext[1] - pPrev[1];
+          const tz = pNext[2] - pPrev[2];
+          const len = Math.hypot(tx, ty, tz) || 1;
+          pts.push(p);
+          tangents.push([tx / len, ty / len, tz / len]);
+        }
+
+        const frames = [];
+        let ref = Math.abs(tangents[0][1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        let b0 = [
+          tangents[0][1] * ref[2] - tangents[0][2] * ref[1],
+          tangents[0][2] * ref[0] - tangents[0][0] * ref[2],
+          tangents[0][0] * ref[1] - tangents[0][1] * ref[0]
+        ];
+        const bLen = Math.hypot(...b0) || 1;
+        b0 = b0.map((v) => v / bLen);
+        const n0 = [
+          b0[1] * tangents[0][2] - b0[2] * tangents[0][1],
+          b0[2] * tangents[0][0] - b0[0] * tangents[0][2],
+          b0[0] * tangents[0][1] - b0[1] * tangents[0][0]
+        ];
+        frames.push([n0, b0]);
+
+        for (let i = 1; i <= segs; i++) {
+          const prevN = frames[i - 1][0];
+          const T = tangents[i];
+          const dotN = prevN[0] * T[0] + prevN[1] * T[1] + prevN[2] * T[2];
+          let N = [prevN[0] - dotN * T[0], prevN[1] - dotN * T[1], prevN[2] - dotN * T[2]];
+          const nLen = Math.hypot(...N) || 1;
+          N = N.map((v) => v / nLen);
+          const B = [
+            T[1] * N[2] - T[2] * N[1],
+            T[2] * N[0] - T[0] * N[2],
+            T[0] * N[1] - T[1] * N[0]
+          ];
+          frames.push([N, B]);
+        }
+
+        const verts = [];
+        const norms = [];
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const r = radiusFn(t);
+          const p = pts[i];
+          const [N, B] = frames[i];
+          for (let j = 0; j <= radialSegs; j++) {
+            const a = (j / radialSegs) * Math.PI * 2;
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            const nx = ca * N[0] + sa * B[0];
+            const ny = ca * N[1] + sa * B[1];
+            const nz = ca * N[2] + sa * B[2];
+            verts.push([p[0] + r * nx, p[1] + r * ny, p[2] + r * nz]);
+            norms.push([nx, ny, nz]);
+          }
+        }
+
+        const quads = [];
+        const ring = radialSegs + 1;
+        for (let i = 0; i < segs; i++) {
+          for (let j = 0; j < radialSegs; j++) {
+            const a = i * ring + j;
+            const b = (i + 1) * ring + j;
+            const c = (i + 1) * ring + (j + 1);
+            const d = i * ring + (j + 1);
+            quads.push([a, b, c, d]);
+          }
+        }
+        return { verts, norms, quads };
+      }
+
+      function smoothstep(e0, e1, x) {
+        const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+      }
+
+      function sampleStudioChrome(nx, ny, nz, vx, vy, vz) {
+        // View vector V from point toward camera (0, 0, 5)
+        const vLen = Math.hypot(vx, vy, vz) || 1;
+        const ux = vx / vLen, uy = vy / vLen, uz = vz / vLen;
+        const ndotv = Math.max(0, nx * ux + ny * uy + nz * uz);
+
+        // Reflection R = 2*(N·V)*N - V
+        const rx = 2 * ndotv * nx - ux;
+        const ry = 2 * ndotv * ny - uy;
+        const rz = 2 * ndotv * nz - uz;
+
+        // Studio environment bands (high-contrast liquid chrome)
+        const sky = smoothstep(-0.55, 0.75, ry);
+        let r = 14 + sky * 48;
+        let g = 16 + sky * 52;
+        let b = 16 + sky * 50;
+
+        // Dark horizon cut across chrome
+        const horizon = 1 - smoothstep(0.0, 0.24, Math.abs(ry + 0.14 * Math.sin(rx * 2.6)));
+        r *= 1 - horizon * 0.88;
+        g *= 1 - horizon * 0.88;
+        b *= 1 - horizon * 0.88;
+
+        // Crisp white studio softboxes
+        const band1 = smoothstep(0.32, 0.86, Math.sin(rx * 3.0 + ry * 3.8 + 0.4));
+        const band2 = smoothstep(0.55, 0.94, Math.cos(ry * 4.8 - rz * 2.4));
+        const rimDot = Math.max(0, rx * 0.56 + ry * 0.72 + rz * 0.41);
+        const rim = Math.pow(rimDot, 2.2) * 235;
+
+        // Sharp specular highlights
+        const spec1 = Math.pow(Math.max(0, nx * 0.46 + ny * 0.65 + nz * 0.60), 26) * 250;
+        const spec2 = Math.pow(Math.max(0, -nx * 0.62 + ny * 0.25 + nz * 0.74), 16) * 145;
+        const fresnel = Math.pow(1 - ndotv, 2.4) * 58;
+
+        // Subtle electric mint bounce light from lower accents
+        const mintBounce = Math.pow(Math.max(0, -rx * 0.55 - ry * 0.65 + rz * 0.52), 2.5) * 68;
+
+        r += band1 * 185 + band2 * 135 + rim + spec1 + spec2 * 0.85 + fresnel + mintBounce * 0.22;
+        g += band1 * 192 + band2 * 140 + rim + spec1 + spec2 * 0.95 + fresnel + mintBounce * 1.05;
+        b += band1 * 188 + band2 * 138 + rim + spec1 + spec2 * 0.90 + fresnel + mintBounce * 0.60;
+
+        return `rgb(${Math.min(255, Math.round(r))},${Math.min(255, Math.round(g))},${Math.min(255, Math.round(b))})`;
+      }
+
+      function createChromeScene(canvas, curveFn, radiusFn, baseRot, scaleFactor) {
+        const dpr = Math.min(window.devicePixelRatio || 2, 3);
+        const cssW = canvas.clientWidth || 240;
+        const cssH = canvas.clientHeight || 200;
+        const w = Math.round(cssW * dpr);
+        const h = Math.round(cssH * dpr);
+        canvas.width = w;
+        canvas.height = h;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+
+        const mesh = buildTubeQuads(curveFn, 165, 22, radiusFn);
+        const { verts, norms, quads } = mesh;
+        const vCount = verts.length;
+        const projX = new Float32Array(vCount);
+        const projY = new Float32Array(vCount);
+        const viewZ = new Float32Array(vCount);
+        const rNormX = new Float32Array(vCount);
+        const rNormY = new Float32Array(vCount);
+        const rNormZ = new Float32Array(vCount);
+        const vPosX = new Float32Array(vCount);
+        const vPosY = new Float32Array(vCount);
+        const vPosZ = new Float32Array(vCount);
+
+        const fovScale = Math.min(w, h) * scaleFactor;
+        const camZ = 4.9;
+
+        const render = (t) => {
+          ctx.clearRect(0, 0, w, h);
+
+          const rx = baseRot[0] + Math.sin(t * 0.7) * 0.14 + pointerY * 0.14;
+          const ry = baseRot[1] + t * 0.45 + pointerX * 0.18;
+          const rz = baseRot[2] + Math.cos(t * 0.5) * 0.08;
+
+          const cx = Math.cos(rx), sx = Math.sin(rx);
+          const cy = Math.cos(ry), sy = Math.sin(ry);
+          const cz = Math.cos(rz), sz = Math.sin(rz);
+
+          const m00 = cy * cz, m01 = cy * sz, m02 = -sy;
+          const m10 = sx * sy * cz - cx * sz, m11 = sx * sy * sz + cx * cz, m12 = sx * cy;
+          const m20 = cx * sy * cz + sx * sz, m21 = cx * sy * sz - sx * cz, m22 = cx * cy;
+
+          const tx = baseRot[3], ty = baseRot[4], tz = baseRot[5];
+
+          for (let i = 0; i < vCount; i++) {
+            const vx = verts[i][0], vy = verts[i][1], vz = verts[i][2];
+            const wx = m00 * vx + m10 * vy + m20 * vz + tx;
+            const wy = m01 * vx + m11 * vy + m21 * vz + ty;
+            const wz = m02 * vx + m12 * vy + m22 * vz + tz;
+
+            const nx = norms[i][0], ny = norms[i][1], nz = norms[i][2];
+            rNormX[i] = m00 * nx + m10 * ny + m20 * nz;
+            rNormY[i] = m01 * nx + m11 * ny + m21 * nz;
+            rNormZ[i] = m02 * nx + m12 * ny + m22 * nz;
+
+            const depth = camZ - wz;
+            vPosX[i] = -wx;
+            vPosY[i] = -wy;
+            vPosZ[i] = depth;
+
+            const persp = fovScale / depth;
+            projX[i] = w * 0.5 + wx * persp;
+            projY[i] = h * 0.5 - wy * persp;
+          }
+
+          const visible = [];
+          for (let q = 0; q < quads.length; q++) {
+            const [a, b, c, d] = quads[q];
+            const avgZ = (vPosZ[a] + vPosZ[b] + vPosZ[c] + vPosZ[d]) * 0.25;
+            const nz = (rNormZ[a] + rNormZ[b] + rNormZ[c] + rNormZ[d]) * 0.25;
+            if (nz < -0.22) continue; // skip backfaces
+            visible.push({ q, avgZ });
+          }
+
+          visible.sort((u, v) => v.avgZ - u.avgZ);
+
+          ctx.lineJoin = 'round';
+          for (let k = 0; k < visible.length; k++) {
+            const [a, b, c, d] = quads[visible[k].q];
+            const nx = (rNormX[a] + rNormX[b] + rNormX[c] + rNormX[d]) * 0.25;
+            const ny = (rNormY[a] + rNormY[b] + rNormY[c] + rNormY[d]) * 0.25;
+            const nz = (rNormZ[a] + rNormZ[b] + rNormZ[c] + rNormZ[d]) * 0.25;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            const vx = (vPosX[a] + vPosX[b] + vPosX[c] + vPosX[d]) * 0.25;
+            const vy = (vPosY[a] + vPosY[b] + vPosY[c] + vPosY[d]) * 0.25;
+            const vz = (vPosZ[a] + vPosZ[b] + vPosZ[c] + vPosZ[d]) * 0.25;
+
+            const color = sampleStudioChrome(nx / nLen, ny / nLen, nz / nLen, vx, vy, vz);
+            ctx.fillStyle = color;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(projX[a], projY[a]);
+            ctx.lineTo(projX[b], projY[b]);
+            ctx.lineTo(projX[c], projY[c]);
+            ctx.lineTo(projX[d], projY[d]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        };
+
+        // Immediately draw frame 0 synchronously for instant & print readiness
+        render(0);
+        return render;
+      }
+
+      // Top-right 3D chrome spiral helix (matching sample's coiling tube)
+      const renderTop = createChromeScene(
+        document.getElementById('chrome-top'),
+        (t) => {
+          const angle = t * Math.PI * 3.85;
+          const rad = 0.64 + 0.15 * Math.sin(t * Math.PI * 2.0);
+          return [
+            Math.cos(angle) * rad,
+            (t - 0.5) * 2.1,
+            Math.sin(angle) * rad
+          ];
+        },
+        (t) => 0.145 * (0.72 + 0.28 * Math.sin(t * Math.PI)),
+        [0.42, 0.35, -0.45, 0.08, 0.0, 0.0],
+        1.75
+      );
+
+      // Bottom-center-left 3D chrome ribbon wave peeking up from bottom edge (clear of Contact card)
+      const renderBottom = createChromeScene(
+        document.getElementById('chrome-bottom'),
+        (t) => {
+          const x = (t - 0.5) * 3.6;
+          const y = Math.sin(t * Math.PI * 2.2 - 0.35) * 0.55 - 0.25;
+          const z = Math.cos(t * Math.PI * 2.2) * 0.45;
+          return [x, y, z];
+        },
+        (t) => 0.145 * (0.8 + 0.2 * Math.sin(t * Math.PI)),
+        [-0.35, 0.15, 0.12, 0.0, -0.15, 0.0],
+        2.15
+      );
+
+      let simTime = 0;
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        if (!motionPaused) {
+          simTime += dt;
+          if (renderTop) renderTop(simTime);
+          if (renderBottom) renderBottom(simTime);
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

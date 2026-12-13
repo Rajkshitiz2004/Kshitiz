@@ -63,7 +63,7 @@ export const portfolio: Portfolio = {
     ],
   },
 
-  reel: { words: ['Play', 'Reel'] },
+  reel: { words: ['Play', 'Reel'], video: '/assets/video.mp4' },
 
   projects: [
     {
@@ -72,6 +72,8 @@ export const portfolio: Portfolio = {
       summary:
         'A full-stack travel-tech marketplace, in development: trip organisers list packages, and travellers discover, plan and book experiences in one place.',
       stack: [],
+      repoUrl: 'https://github.com/Rajkshitiz2004/Project_Urja.git',
+      liveUrl: 'https://projecturja.vercel.app',
       details: [
         'Founded in 2026. I am conceptualising and developing the platform.',
         'The design covers AI-powered itinerary planning, multi-role dashboards, booking workflows and real-time communication.',
@@ -83,6 +85,8 @@ export const portfolio: Portfolio = {
       summary:
         'A legal literacy tool for Indian tenants, employees and consumers that explains contracts in plain language, based on Indian law.',
       stack: ['React 19', 'TypeScript', 'FastAPI', 'PostgreSQL', 'SQLAlchemy', 'Alembic', 'Docker', 'PyMuPDF'],
+      repoUrl: 'https://github.com/Rajkshitiz2004/HackLegaly.git',
+      liveUrl: 'https://frontend-six-orcin-x8rkuhwm7x.vercel.app',
       details: [
         'I built the privacy layer: it redacts Aadhaar, PAN and bank details, and the backend blocks AI processing (HTTP 403) unless the user has consented to that exact document. It uses a 27-entity database.',
         'Built for Hacktoberfest and deployed on Vercel.',
@@ -94,6 +98,8 @@ export const portfolio: Portfolio = {
       summary:
         'Translates government portal pages from English to Hindi right in the page, using a glossary of official terms and a local AI model.',
       stack: ['React', 'Node.js', 'Express', 'Prisma', 'PostgreSQL', 'Hugging Face Transformers', 'JWT'],
+      repoUrl: 'https://github.com/Rajkshitiz2004/SEM3MajorProjectSubmission.git',
+      liveUrl: 'https://sem3majorprojectsubmission.vercel.app',
       details: [
         'I built the DOM translation engine (TreeWalker, a MutationObserver guard against repeat translation, one-click restore) and a database designed to BCNF.',
         'Semester 3 major project, deployed.',
@@ -104,6 +110,8 @@ export const portfolio: Portfolio = {
       title: 'ToDo Mobile App',
       summary: 'An Android task manager with reminders, a calendar view, a progress dashboard and themes.',
       stack: ['React Native', 'Expo', 'Node.js', 'Express', 'PostgreSQL', 'Prisma', 'Google OAuth'],
+      repoUrl: 'https://github.com/Rajkshitiz2004/AD-MAD_SEM3Project.git',
+      liveUrl: '',
       details: [
         'I built the REST API (auth, tasks, reminders, notifications), a background worker that sends reminders, input validation and API tests.',
       ],
@@ -114,6 +122,8 @@ export const portfolio: Portfolio = {
       summary:
         'A published npm library that standardises Express API responses, pagination and error handling, with zero dependencies.',
       stack: ['Node.js', 'Express', 'npm'],
+      repoUrl: 'https://github.com/Rajkshitiz2004/npmPackage.git',
+      liveUrl: 'https://npmpackagewebsite.vercel.app/',
       details: ['I wrote and published the package, and built a deployed live playground backend that runs it.'],
     },
     {
@@ -121,6 +131,8 @@ export const portfolio: Portfolio = {
       title: 'Inventory Demand Forecasting',
       summary: 'Predicts demand for each product so small retailers can plan restocking.',
       stack: ['React', 'FastAPI', 'Python', 'statsmodels (Holt-Winters)', 'SQLite'],
+      repoUrl: 'https://github.com/Rajkshitiz2004/NOOBS_CLUB_Inventory-Demand-Forecasting-Tool.git',
+      liveUrl: 'https://inventory-demand-forecasting-tool.vercel.app/',
       details: [
         'My role was backend developer: API design and model implementation.',
         'Hackathon project for NOOBS Club, deployed.',
@@ -162,7 +174,8 @@ export const portfolio: Portfolio = {
       'B.Tech Computer Science Engineering student specialising in AI & ML, with strong skills in full-stack development, problem-solving and AI-powered application development.',
       'Hackathons: Smart India Hackathon 2025, Nirmaan 2.0, OverClock 2025, Construct 2025, Impact India 2025, Hackron 2.0, Tekron 2.0 and a 24-hour college hackathon.',
     ],
-    file: '/assets/resume-placeholder.pdf',
+    file: '/assets/Resume.pdf',
+    previewFile: '/assets/resume.html',
     facts: [{ label: 'Format', value: 'PDF' }],
   },
 

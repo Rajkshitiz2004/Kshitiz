@@ -8,7 +8,8 @@ import { Magnetic } from '../components/ui/Magnetic';
 
 export function Resume({ section }: { section: Section }) {
   const [preview, setPreview] = useState(false);
-  const { summary, file, facts } = portfolio.resume;
+  const { summary, file, previewFile, facts } = portfolio.resume;
+  const previewSrc = previewFile ?? file;
 
   const track = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -17,9 +18,12 @@ export function Resume({ section }: { section: Section }) {
   };
 
   return (
-    <SectionShell section={section}>
+    <SectionShell section={section} className="!pt-12 md:!pt-16">
       <div data-reveal>
-        <div className="dossier p-7 md:p-14 lg:mr-[14%]" onPointerMove={track}>
+        <div className="relative lg:mr-[14%]">
+          <div className="resume-orb resume-orb-top" aria-hidden="true" />
+          <div className="resume-orb resume-orb-bottom" aria-hidden="true" />
+          <div className="dossier relative z-10 p-7 md:p-14" onPointerMove={track}>
           <p className="font-display text-[clamp(1.75rem,4vw,3.25rem)] leading-tight font-bold">{portfolio.identity.name}</p>
           <p className="meta mt-3 text-cyan">{portfolio.identity.role}</p>
           {summary.map((s) => (
@@ -41,13 +45,14 @@ export function Resume({ section }: { section: Section }) {
             </Magnetic>
           </div>
         </div>
+        </div>
       </div>
       <Dialog title="Resume preview" open={preview} onClose={() => setPreview(false)}>
-        <iframe src={file} title="Resume PDF" className="h-[65vh] w-full border border-line bg-white" />
+        <iframe src={previewSrc} title="Resume preview" className="h-[74vh] w-full rounded-lg border border-line bg-[#090a0a]" />
         <p className="mt-4 text-sm text-muted">
           Preview not showing?{' '}
-          <a className="text-cyan underline" href={file} target="_blank" rel="noreferrer">
-            Open the PDF in a new tab
+          <a className="text-cyan underline" href={previewSrc} target="_blank" rel="noreferrer">
+            Open resume in a new tab
           </a>
           .
         </p>
