@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05060A" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='%2338BDF8'/%3E%3C/svg%3E" />
+    <!--
+      Loading terminal. Styled here, not in the app's CSS, so it shows while the code is
+      still downloading. sections/Preloader.tsx replaces the static frame below.
+    -->
+    <style>
+      body { margin: 0; background: #05060a; }
+      .boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: radial-gradient(60% 50% at 50% 50%, #10162b, #05060a); }
+      .term { width: min(36rem, 100%); overflow: hidden; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 0.9rem; background: rgb(10 13 24 / 0.95); box-shadow: 0 30px 80px rgb(0 0 0 / 0.55), 0 0 60px -20px rgb(56 189 248 / 0.35); font: 400 clamp(0.72rem, 3.3vw, 0.9rem) / 1.8 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace; color: #e6ecf8; text-align: left; }
+      .term-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; border-bottom: 1px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.04); color: #8a93a6; }
+      .term-bar i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #ff5f57; }
+      .term-bar i:nth-child(2) { background: #febc2e; }
+      .term-bar i:nth-child(3) { background: #28c840; }
+      .term-bar span { flex: 1; text-align: center; margin-right: 3rem; }
+      .term-body { min-height: 19em; padding: 1rem 1.25rem 1.25rem; white-space: pre-wrap; }
+      .term-body p { margin: 0; }
+      .term-body b { font-weight: 500; color: #38bdf8; }
+      .term-dim { color: #6b7490; }
+      .term-ok { color: #4ade80; }
+      .term-warn { color: #facc15; }
+      .term-wait, .term-bar-fill { color: #38bdf8; }
+      .term-progress { margin-block: 0.6em !important; }
+      .term-cursor { display: inline-block; width: 0.55em; height: 1.1em; margin-left: 0.15em; vertical-align: text-bottom; background: #e6ecf8; animation: term-blink 1s steps(1) infinite; }
+      @keyframes term-blink { 50% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .term-cursor { animation: none; } }
+    </style>
+    <noscript><style>#boot { display: none; }</style></noscript>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot" class="boot" aria-hidden="true">
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/portfolio</span></div>
+        <div class="term-body"><p><b>~ $</b> <span class="term-cursor"></span></p></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
