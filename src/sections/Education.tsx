@@ -23,7 +23,7 @@ export function Education({ section }: { section: Section }) {
   }, []);
 
   return (
-    <SectionShell section={section} className="!pb-10 md:!pb-14">
+    <SectionShell section={section}>
       {!entries.length && <p className="text-muted">Education details will appear here once added.</p>}
       <div ref={timeline} className="timeline relative lg:ml-[4%]">
         <div className="absolute top-0 bottom-0 left-3 w-px bg-line" aria-hidden="true">

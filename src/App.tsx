@@ -34,21 +34,35 @@ export default function App() {
       case 'hero':
         return <Hero {...props} key={section.id} ready={ready} />;
       case 'about': {
-        const following = sections[index + 1];
-        if (following?.id === 'projects') {
+        const next1 = sections[index + 1];
+        const next2 = sections[index + 2];
+        if (next1?.id === 'projects') {
           return (
             <div ref={pipelineRef} key="about-projects-pipeline" className="relative">
               <Pipeline containerRef={pipelineRef} />
               <About {...props} />
               <Reel />
-              <Projects section={following} />
+              <Projects section={next1} />
+            </div>
+          );
+        }
+        if (next1?.id === 'education' && next2?.id === 'projects') {
+          return (
+            <div ref={pipelineRef} key="about-projects-pipeline" className="relative">
+              <Pipeline containerRef={pipelineRef} />
+              <About {...props} />
+              <Education section={next1} />
+              <Reel />
+              <Projects section={next2} />
             </div>
           );
         }
         return <About {...props} key={section.id} />;
       }
-      case 'projects':
-        if (sections[index - 1]?.id === 'about') return null;
+      case 'projects': {
+        const prev1 = sections[index - 1]?.id;
+        const prev2 = sections[index - 2]?.id;
+        if (prev1 === 'about' || (prev1 === 'education' && prev2 === 'about')) return null;
         return (
           <div ref={pipelineRef} key={section.id} className="relative">
             <Pipeline containerRef={pipelineRef} />
@@ -56,6 +70,7 @@ export default function App() {
             <Projects {...props} />
           </div>
         );
+      }
       case 'skills': {
         // Education directly after Skills shares the 3D stage, so the boy can land in it.
         const following = sections[index + 1];
@@ -66,9 +81,13 @@ export default function App() {
           </Journey>
         );
       }
-      case 'education':
-        // Already rendered inside the skills journey when it follows Skills.
-        return sections[index - 1]?.id === 'skills' ? null : <Education {...props} key={section.id} />;
+      case 'education': {
+        // Already rendered inside the about->projects pipeline or skills journey when adjacent.
+        const prev = sections[index - 1]?.id;
+        const next = sections[index + 1]?.id;
+        if (prev === 'skills' || (prev === 'about' && next === 'projects')) return null;
+        return <Education {...props} key={section.id} />;
+      }
       case 'resume':
         return <Resume {...props} key={section.id} />;
       case 'contact':

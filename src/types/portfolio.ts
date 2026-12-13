@@ -82,6 +82,8 @@ export interface Portfolio {
   identity: {
     name: string;
     role: string;
+    /** Optional avatar/logo path under /public shown next to the name in navigation. */
+    avatar?: string;
     /** Short facts shown as hero metadata. */
     facts: Fact[];
   };
@@ -131,6 +133,8 @@ export interface Portfolio {
     intro: string;
     email: string;
     socials: Link[];
+    /** Optional portrait photo shown below social links. */
+    photo?: { src: string; alt: string };
     /** Optional form service endpoint (POST, JSON). Without it the form opens the visitor's mail app. */
     formEndpoint?: string;
   };

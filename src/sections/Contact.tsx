@@ -30,7 +30,7 @@ function validate(v: Values) {
 }
 
 export function Contact({ section }: { section: Section }) {
-  const { headline, intro, email, socials, formEndpoint } = portfolio.contact;
+  const { headline, intro, email, socials, photo, formEndpoint } = portfolio.contact;
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Partial<Values>>({});
   const [toast, setToast] = useState('');
@@ -107,22 +107,27 @@ export function Contact({ section }: { section: Section }) {
           <div data-reveal className="min-w-0 lg:col-span-5 lg:row-start-1">
             <p className="max-w-prose text-muted">{intro}</p>
             <p className="font-display mt-8 text-xl font-bold md:text-2xl">{email}</p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <Magnetic>
                 <button type="button" className="btn" onClick={copy}>
                   Copy email
                 </button>
               </Magnetic>
+              <ul className="flex flex-wrap items-center gap-3">
+                {socials.map((s) => (
+                  <li key={s.label}>
+                    <Magnetic>
+                      <ExternalLink className="btn btn-small" href={s.href} label={s.label} />
+                    </Magnetic>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="mt-12 flex flex-wrap gap-3">
-              {socials.map((s) => (
-                <li key={s.label}>
-                  <Magnetic>
-                    <ExternalLink className="btn btn-small" href={s.href} label={s.label} />
-                  </Magnetic>
-                </li>
-              ))}
-            </ul>
+            {photo && (
+              <figure data-parallax="28" className="frame mt-6 aspect-[3/4] w-full max-w-sm rounded-2xl md:ml-auto">
+                <img src={photo.src} alt={photo.alt} loading="lazy" className="h-full w-full object-cover object-top" />
+              </figure>
+            )}
           </div>
 
           <form ref={form} data-reveal noValidate onSubmit={submit} className="lg:col-span-6 lg:col-start-7 lg:row-start-1">

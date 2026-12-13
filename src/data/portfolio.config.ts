@@ -14,13 +14,14 @@ export const portfolio: Portfolio = {
       'Portfolio of Kshitiz Raj, a B.Tech Computer Science (AI & ML) student in Pune building full-stack and AI-powered applications.',
   },
 
-  background: '/assets/space-background.avif',
+  background: '/assets/background.jpg',
 
   loader: { command: 'npm install portfolio' },
 
   identity: {
     name: 'Kshitiz Raj',
     role: 'Software Developer · Founder of URJA',
+    avatar: '/assets/Pic.png',
     facts: [
       { label: 'Based in', value: 'Pune, Maharashtra' },
       { label: 'Studying', value: 'B.Tech CSE (AI & ML)' },
@@ -31,9 +32,9 @@ export const portfolio: Portfolio = {
   sections: [
     { id: 'hero', navLabel: 'Home', heading: 'Home' },
     { id: 'about', navLabel: 'About', heading: 'About me' },
+    { id: 'education', navLabel: 'Education', heading: 'Education' },
     { id: 'projects', navLabel: 'Projects', heading: 'Selected projects' },
     { id: 'skills', navLabel: 'Skills', heading: 'Skills and technologies' },
-    { id: 'education', navLabel: 'Education', heading: 'Education' },
     { id: 'resume', navLabel: 'Resume', heading: 'Mission dossier' },
     { id: 'contact', navLabel: 'Contact', heading: 'Establish connection' },
   ],
@@ -187,5 +188,6 @@ export const portfolio: Portfolio = {
       { label: 'GitHub', href: 'https://github.com/Rajkshitiz2004' },
       { label: 'LinkedIn', href: '[SOCIAL_LINK_PLACEHOLDER]' },
     ],
+    photo: { src: '/assets/Pic.png', alt: 'Kshitiz Raj' },
   },
 };

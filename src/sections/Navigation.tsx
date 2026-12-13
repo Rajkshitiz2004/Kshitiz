@@ -69,9 +69,16 @@ export function Navigation() {
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5">
-      <nav aria-label="Main" className="glass-nav pointer-events-auto relative mx-auto flex h-14 max-w-[90rem] items-center justify-between gap-4 overflow-hidden rounded-full pr-2 pl-6">
-        <a href={`#${sections[0]?.id}`} onClick={go(sections[0]?.id ?? '')} className="font-display truncate font-bold">
-          {portfolio.identity.name}
+      <nav aria-label="Main" className={`glass-nav pointer-events-auto relative mx-auto flex h-14 max-w-[90rem] items-center justify-between gap-4 overflow-hidden rounded-full pr-2 ${portfolio.identity.avatar ? 'pl-2.5' : 'pl-6'}`}>
+        <a href={`#${sections[0]?.id}`} onClick={go(sections[0]?.id ?? '')} className="font-display flex min-w-0 items-center gap-3 font-bold">
+          {portfolio.identity.avatar && (
+            <img
+              src={portfolio.identity.avatar}
+              alt=""
+              className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/25"
+            />
+          )}
+          <span className="truncate">{portfolio.identity.name}</span>
         </a>
         <ul className="hidden items-center gap-1 lg:flex">{links(false)}</ul>
         <div className="flex shrink-0 gap-2">

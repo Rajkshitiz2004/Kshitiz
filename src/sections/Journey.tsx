@@ -227,7 +227,7 @@ export function Journey({ section, next, children }: Props) {
       <div
         ref={runway}
         data-nav={next?.id ?? section.id}
-        className={`pointer-events-none ${next ? 'h-[42svh] lg:h-8' : 'h-[100svh]'}`}
+        className={`pointer-events-none ${next ? 'h-[42svh] lg:h-8' : 'h-[58svh] lg:h-[42svh]'}`}
         aria-hidden="true"
       >
         {!next && <div ref={landingSpot} className="h-[52svh]" />}
