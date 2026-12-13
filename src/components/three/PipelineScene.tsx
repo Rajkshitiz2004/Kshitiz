@@ -5,15 +5,16 @@ import type { Point3D } from '../../lib/pipelinePath';
 import { MOTION_OK } from '../../lib/motion';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
-const RIBBON_SEGMENTS = 520;
-const PARTICLE_COUNT = 220;
+const RIBBON_SEGMENTS = 560;
+const PARTICLE_COUNT = 260;
+const PI = Math.PI;
 
 const RIBBON_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uWidth;
-  uniform float uAmp;
-  uniform float uFreq;
-  uniform float uPhase;
+  uniform float uSpread;
+  uniform float uLane;
+  uniform float uTwist;
   uniform float uParallax;
 
   attribute vec3 aTangent;
@@ -22,33 +23,40 @@ const RIBBON_VERTEX = /* glsl */ `
 
   varying vec2 vUv;
   varying float vDepth;
+  varying float vPinch;
 
   void main() {
     vUv = vec2(aArc, aSide * 0.5 + 0.5);
 
-    // Envelope expands from a concentrated pinpoint at About Me (0.0)
-    // and converges back to a pinpoint just after Projects (1.0).
-    float originEnv = smoothstep(0.0, 0.11, aArc);
-    float tailEnv = smoothstep(1.0, 0.87, aArc);
-    float env = originEnv * tailEnv;
+    // Taper smoothly from a concentrated pinpoint in About Me (0.0)
+    // and converge back to a concentrated point after Projects (1.0).
+    float originEnv = smoothstep(0.0, 0.085, aArc);
+    float tailEnv = smoothstep(1.0, 0.88, aArc);
+    float endMask = originEnv * tailEnv;
 
-    // Perpendicular screen-space normal for crisp ribbon width.
+    // Fan wide across sweeping stretches and pinch/braid into white-hot twists.
+    float pinchWave = sin(aArc * ${PI.toFixed(5)} * 4.5 + 0.45 + uLane * 0.16);
+    float pinchFactor = mix(0.06, 1.0, pow(abs(pinchWave), 0.72));
+    float signedSpread = sign(pinchWave) * pinchFactor;
+
     vec2 tang2 = normalize(aTangent.xy + vec2(0.0001, 0.0001));
     vec2 perp = vec2(-tang2.y, tang2.x);
 
-    // Organic braided displacement for surrounding laser filaments.
-    float wave = sin(aArc * uFreq - uTime * 1.15 + uPhase) * uAmp * env;
-    float zWave = cos(aArc * (uFreq * 0.72) + uTime * 0.85 + uPhase) * (uAmp * 0.85) * env;
+    // Subtle organic curtain drift so strands breathe gently without sinusoidal jitter.
+    float drift = sin(aArc * 8.0 - uTime * 0.65 + uLane * 2.1 + uTwist) * 14.0 * pinchFactor;
+    float lateral = (uLane * uSpread * signedSpread + drift) * endMask;
+    float zFan = uLane * (uSpread * 0.52) * signedSpread * endMask;
 
-    float halfW = uWidth * mix(0.18, 1.0, env);
+    float halfW = uWidth * mix(0.25, 1.0, endMask);
     vec3 displaced = position;
-    displaced.xy += perp * (aSide * halfW + wave);
-    displaced.z += zWave;
+    displaced.xy += perp * (aSide * halfW + lateral);
+    displaced.z += zFan;
 
     // Subtle scroll-linked parallax based on 3D depth.
-    displaced.x += (displaced.z / 120.0) * uParallax;
+    displaced.x += (displaced.z / 130.0) * uParallax;
 
-    vDepth = clamp((displaced.z + 140.0) / 280.0, 0.0, 1.0);
+    vDepth = clamp((displaced.z + 150.0) / 300.0, 0.0, 1.0);
+    vPinch = 1.0 - pinchFactor;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
   }
 `;
@@ -56,60 +64,55 @@ const RIBBON_VERTEX = /* glsl */ `
 const RIBBON_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uProgress;
-  uniform float uMode; // 0 = atmospheric haze, 1 = primary core, 2 = laser filament
+  uniform float uMode; // 0 = wide aurora haze, 1 = crisp fiber strand
+  uniform float uLane;
   uniform float uOpacity;
 
   varying vec2 vUv;
   varying float vDepth;
+  varying float vPinch;
 
   void main() {
     float arc = vUv.x;
-    float across = abs(vUv.y - 0.5) * 2.0; // 0 at center, 1 at edge
+    float across = abs(vUv.y - 0.5) * 2.0;
 
     // Smooth scroll-synchronized reveal with soft feathered leading energy front.
-    float reveal = 1.0 - smoothstep(max(0.0, uProgress - 0.09), uProgress + 0.015, arc);
+    float reveal = 1.0 - smoothstep(max(0.0, uProgress - 0.085), uProgress + 0.015, arc);
     if (reveal <= 0.001) discard;
 
-    // Head flare right near the advancing stream tip.
     float headDist = abs(arc - uProgress);
-    float headBoost = exp(-headDist * headDist * 260.0) * 0.55 * step(0.01, uProgress);
+    float headBoost = exp(-headDist * headDist * 240.0) * 0.45 * step(0.01, uProgress);
+    float endFade = smoothstep(0.0, 0.035, arc) * smoothstep(1.0, 0.90, arc);
 
-    // Subtle traveling energy ripples along the stream.
-    float shimmer = 0.86 + 0.14 * sin(arc * 36.0 - uTime * 2.2);
-
-    // Envelope dims cleanly at origin awakening and post-Projects convergence.
-    float endFade = smoothstep(0.0, 0.04, arc) * smoothstep(1.0, 0.90, arc);
-
-    vec3 forest = vec3(0.02, 0.22, 0.09);
-    vec3 emerald = vec3(0.13, 0.77, 0.37);
-    vec3 neonLime = vec3(0.64, 0.90, 0.21);
-    vec3 hotCore = vec3(0.97, 1.00, 0.91);
+    vec3 forest = vec3(0.02, 0.20, 0.08);
+    vec3 emerald = vec3(0.11, 0.72, 0.34);
+    vec3 chartreuse = vec3(0.56, 0.88, 0.19);
+    vec3 neonLime = vec3(0.76, 0.97, 0.38);
+    vec3 hotCore = vec3(0.98, 1.00, 0.92);
 
     float intensity = 0.0;
     vec3 color = emerald;
 
     if (uMode < 0.5) {
-      // Wide atmospheric forest/emerald haze.
-      float gauss = exp(-across * across * 5.2);
-      color = mix(forest, emerald, gauss * 0.78);
-      intensity = gauss * 0.38;
-    } else if (uMode < 1.5) {
-      // Primary luminous ribbon: emerald/lime halo + brilliant white-lime core.
-      float halo = exp(-across * across * 7.5);
-      float mid = exp(-across * across * 24.0);
-      float core = exp(-across * across * 95.0);
-      color = mix(emerald, neonLime, mid);
-      color = mix(color, hotCore, core * 0.92 + headBoost * 0.35);
-      intensity = (halo * 0.45 + mid * 0.65 + core * 1.15) * shimmer;
+      // Wide painterly emerald/chartreuse aurora haze.
+      float gauss = exp(-across * across * 3.8);
+      color = mix(forest, mix(emerald, chartreuse, 0.35), gauss);
+      intensity = gauss * 0.34;
     } else {
-      // Fine laser-like filament.
-      float line = exp(-across * across * 32.0);
-      float crisp = exp(-across * across * 120.0);
-      color = mix(neonLime, hotCore, crisp * 0.78);
-      intensity = (line * 0.45 + crisp * 0.85) * shimmer;
+      // Ultra-crisp fiber-optic thread with traveling energy pulse.
+      float pulse = 0.82 + 0.22 * sin(arc * 22.0 - uTime * 2.1 + uLane * 2.6);
+      float halo = exp(-across * across * 14.0);
+      float crisp = exp(-across * across * 95.0);
+
+      float centerBias = 1.0 - abs(uLane);
+      vec3 strandTone = mix(emerald, chartreuse, smoothstep(0.0, 0.65, centerBias));
+      strandTone = mix(strandTone, neonLime, smoothstep(0.45, 1.0, centerBias));
+
+      color = mix(strandTone, hotCore, crisp * (0.45 + vPinch * 0.45) + headBoost * 0.3);
+      intensity = (halo * 0.28 + crisp * 0.92) * pulse;
     }
 
-    float depthScale = mix(0.65, 1.12, vDepth);
+    float depthScale = mix(0.72, 1.12, vDepth);
     float alpha = intensity * reveal * endFade * uOpacity * depthScale * (1.0 + headBoost);
     alpha = clamp(alpha, 0.0, 1.0);
 
@@ -132,28 +135,26 @@ const PARTICLE_VERTEX = /* glsl */ `
   varying float vTint;
 
   void main() {
-    float reveal = 1.0 - smoothstep(max(0.0, uProgress - 0.06), uProgress + 0.02, aArc);
+    float reveal = 1.0 - smoothstep(max(0.0, uProgress - 0.055), uProgress + 0.02, aArc);
 
-    // Extra dispersion as particles dissolve beyond the final project.
-    float tailFactor = smoothstep(0.84, 1.0, aArc);
-    float driftAmp = mix(1.0, 2.35, tailFactor);
+    float tailFactor = smoothstep(0.85, 1.0, aArc);
+    float driftAmp = mix(1.0, 2.2, tailFactor);
 
     vec3 pos = position;
-    pos.x += sin(uTime * 0.9 + aPhase) * aScatter.x * driftAmp;
-    pos.y += cos(uTime * 0.75 + aPhase * 1.3) * aScatter.y * driftAmp;
-    pos.z += sin(uTime * 0.6 + aPhase * 0.7) * aScatter.z;
-    pos.x += (pos.z / 120.0) * uParallax;
+    pos.x += sin(uTime * 0.85 + aPhase) * aScatter.x * driftAmp;
+    pos.y += cos(uTime * 0.72 + aPhase * 1.3) * aScatter.y * driftAmp;
+    pos.z += sin(uTime * 0.55 + aPhase * 0.8) * aScatter.z;
+    pos.x += (pos.z / 130.0) * uParallax;
 
-    // Gentle fade at origin and slow dissolution at the tail.
     float originFade = smoothstep(0.0, 0.03, aArc);
     float tailFade = smoothstep(1.0, 0.91, aArc);
-    float twinkle = 0.65 + 0.35 * sin(uTime * 2.4 + aPhase * 3.0);
+    float twinkle = 0.6 + 0.4 * sin(uTime * 2.5 + aPhase * 3.0);
 
     vAlpha = reveal * originFade * tailFade * twinkle;
     vTint = fract(aPhase * 1.618);
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aSize * uPixelRatio * mix(0.8, 1.25, clamp((pos.z + 140.0) / 280.0, 0.0, 1.0));
+    gl_PointSize = aSize * uPixelRatio * mix(0.8, 1.2, clamp((pos.z + 150.0) / 300.0, 0.0, 1.0));
   }
 `;
 
@@ -167,15 +168,15 @@ const PARTICLE_FRAGMENT = /* glsl */ `
     float d = length(c) * 2.0;
     if (d > 1.0) discard;
 
-    float glow = exp(-d * d * 4.5);
-    vec3 emerald = vec3(0.20, 0.85, 0.45);
-    vec3 neonLime = vec3(0.75, 0.95, 0.35);
+    float glow = exp(-d * d * 5.0);
+    vec3 emerald = vec3(0.24, 0.86, 0.44);
+    vec3 neonLime = vec3(0.76, 0.96, 0.36);
     vec3 hot = vec3(0.98, 1.00, 0.92);
 
     vec3 col = mix(emerald, neonLime, vTint);
-    col = mix(col, hot, exp(-d * d * 14.0) * 0.75);
+    col = mix(col, hot, exp(-d * d * 16.0) * 0.75);
 
-    float alpha = glow * vAlpha * 0.82;
+    float alpha = glow * vAlpha * 0.78;
     gl_FragColor = vec4(col * alpha, alpha);
   }
 `;
@@ -195,10 +196,10 @@ const SPARK_FRAGMENT = /* glsl */ `
     if (uIntensity <= 0.005) discard;
     float d = length(vUv - vec2(0.5)) * 2.0;
     if (d > 1.0) discard;
-    float halo = exp(-d * d * 5.0);
-    float core = exp(-d * d * 24.0);
-    vec3 col = mix(vec3(0.55, 0.92, 0.25), vec3(0.97, 1.0, 0.92), core);
-    float alpha = clamp((halo * 0.55 + core * 0.95) * uIntensity, 0.0, 1.0);
+    float halo = exp(-d * d * 5.5);
+    float core = exp(-d * d * 26.0);
+    vec3 col = mix(vec3(0.60, 0.93, 0.25), vec3(0.98, 1.0, 0.92), core);
+    float alpha = clamp((halo * 0.5 + core * 0.95) * uIntensity, 0.0, 1.0);
     gl_FragColor = vec4(col * alpha, alpha);
   }
 `;
@@ -255,35 +256,33 @@ function buildParticleGeometry(curve: THREE.CatmullRomCurve3, count: number, isC
   const phases = new Float32Array(count);
   const scatters = new Float32Array(count * 3);
 
-  // Deterministic pseudo-random generator so particles stay stable across resizes.
   const rand = (seed: number) => {
     const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
     return x - Math.floor(x);
   };
 
   for (let i = 0; i < count; i++) {
-    // Concentrate extra particles near the awakening start and dissolving ending.
     let t = rand(i + 1);
-    if (i % 5 === 0) t = rand(i + 101) * 0.14;
-    else if (i % 5 === 1) t = 0.85 + rand(i + 203) * 0.15;
+    if (i % 5 === 0) t = rand(i + 101) * 0.12;
+    else if (i % 5 === 1) t = 0.86 + rand(i + 203) * 0.14;
 
     const pt = curve.getPointAt(t);
-    const spread = isCompact ? 34 : 58;
+    const spread = (isCompact ? 55 : 110) * Math.sin(Math.min(1, Math.max(0.05, t)) * Math.PI);
     const ox = (rand(i + 307) - 0.5) * spread * 2;
-    const oy = (rand(i + 409) - 0.5) * spread * 1.4;
-    const oz = (rand(i + 503) - 0.5) * 90;
+    const oy = (rand(i + 409) - 0.5) * spread * 1.1;
+    const oz = (rand(i + 503) - 0.5) * 95;
 
     positions[i * 3] = pt.x + ox;
     positions[i * 3 + 1] = pt.y + oy;
     positions[i * 3 + 2] = pt.z + oz;
 
     arcs[i] = t;
-    sizes[i] = (isCompact ? 4 : 6) + rand(i + 601) * (isCompact ? 7 : 10);
+    sizes[i] = (isCompact ? 3.5 : 5) + rand(i + 601) * (isCompact ? 5.5 : 8);
     phases[i] = rand(i + 701) * Math.PI * 2;
 
-    scatters[i * 3] = 8 + rand(i + 809) * 22;
-    scatters[i * 3 + 1] = 8 + rand(i + 907) * 20;
-    scatters[i * 3 + 2] = 10 + rand(i + 1009) * 24;
+    scatters[i * 3] = 7 + rand(i + 809) * 18;
+    scatters[i * 3 + 1] = 7 + rand(i + 907) * 16;
+    scatters[i * 3 + 2] = 10 + rand(i + 1009) * 20;
   }
 
   const geo = new THREE.BufferGeometry();
@@ -295,6 +294,18 @@ function buildParticleGeometry(curve: THREE.CatmullRomCurve3, count: number, isC
   return geo;
 }
 
+// 15 individual fiber-optic strands spanning outer hairlines (-1..+1) to bright central core (0).
+const STRAND_SPECS = Array.from({ length: 15 }, (_, i) => {
+  const lane = (i / 14) * 2 - 1;
+  const centerBias = 1 - Math.abs(lane);
+  return {
+    lane,
+    width: 2.0 + centerBias * 3.1,
+    twist: (i % 5) * 0.45,
+    opacity: 0.2 + centerBias * 0.34,
+  };
+});
+
 interface SceneProps {
   containerRef: RefObject<HTMLDivElement | null>;
   stickyRef: RefObject<HTMLDivElement | null>;
@@ -302,13 +313,6 @@ interface SceneProps {
   width: number;
   animate: boolean;
 }
-
-const FILAMENT_SPECS = [
-  { amp: 24, freq: 22, phase: 0.4, opacity: 0.72 },
-  { amp: 34, freq: 16, phase: 2.1, opacity: 0.58 },
-  { amp: 18, freq: 28, phase: 4.0, opacity: 0.64 },
-  { amp: 44, freq: 12, phase: 5.2, opacity: 0.44 },
-];
 
 function LightStream({ containerRef, stickyRef, points3d, width, animate }: SceneProps) {
   const camera = useThree((s) => s.camera);
@@ -342,12 +346,14 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
       uParallax: { value: 0 },
     };
 
+    const scale = isCompact ? 0.55 : 1;
+    const spreadWidth = 135 * scale;
+
     const makeRibbonMaterial = (
       mode: number,
       ribbonWidth: number,
-      amp: number,
-      freq: number,
-      phase: number,
+      lane: number,
+      twist: number,
       opacity: number,
     ) =>
       new THREE.ShaderMaterial({
@@ -363,18 +369,18 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
           uParallax: sharedUniforms.uParallax,
           uMode: { value: mode },
           uWidth: { value: ribbonWidth },
-          uAmp: { value: amp },
-          uFreq: { value: freq },
-          uPhase: { value: phase },
+          uSpread: { value: spreadWidth },
+          uLane: { value: lane },
+          uTwist: { value: twist },
           uOpacity: { value: opacity },
         },
       });
 
-    const scale = isCompact ? 0.62 : 1;
-    const hazeMat = makeRibbonMaterial(0, 118 * scale, 0, 1, 0, 0.85);
-    const coreMat = makeRibbonMaterial(1, 36 * scale, 0, 1, 0, 0.92);
-    const filamentMats = FILAMENT_SPECS.map((f) =>
-      makeRibbonMaterial(2, 7.5 * scale, f.amp * scale, f.freq, f.phase, f.opacity),
+    // Dual atmospheric aurora washes (wide deep forest + mid chartreuse glow).
+    const hazeOuterMat = makeRibbonMaterial(0, 340 * scale, 0, 0, 0.42);
+    const hazeInnerMat = makeRibbonMaterial(0, 165 * scale, 0, 0, 0.48);
+    const strandMats = STRAND_SPECS.map((s) =>
+      makeRibbonMaterial(1, s.width * scale, s.lane, s.twist, s.opacity),
     );
 
     const particleMat = new THREE.ShaderMaterial({
@@ -406,7 +412,7 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
       particleGeo,
       sparkGeo,
       sharedUniforms,
-      materials: { hazeMat, coreMat, filamentMats, particleMat },
+      materials: { hazeOuterMat, hazeInnerMat, strandMats, particleMat },
       originSparkMat: makeSparkMat(),
       tailSparkMat: makeSparkMat(),
       originPt: curve.getPointAt(0.004),
@@ -419,9 +425,9 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
       ribbonGeo.dispose();
       particleGeo.dispose();
       sparkGeo.dispose();
-      materials.hazeMat.dispose();
-      materials.coreMat.dispose();
-      materials.filamentMats.forEach((m) => m.dispose());
+      materials.hazeOuterMat.dispose();
+      materials.hazeInnerMat.dispose();
+      materials.strandMats.forEach((m) => m.dispose());
       materials.particleMat.dispose();
       originSparkMat.dispose();
       tailSparkMat.dispose();
@@ -441,17 +447,14 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
     const sRect = sticky.getBoundingClientRect();
     const vh = window.innerHeight || sRect.height;
 
-    // Lock the camera Y 1:1 to the sticky viewport inside `container`.
     const scrollInside = sRect.top - cRect.top;
     camera.position.y = -(scrollInside + sRect.height * 0.5);
 
     if (animate) {
-      // Awakening starts right as About Me enters the lower viewport; ends cleanly after Projects.
       const span = Math.max(1, cRect.height - vh * 0.18);
       const target = THREE.MathUtils.clamp((vh * 0.88 - cRect.top) / span, 0, 1);
       progressRef.current = THREE.MathUtils.damp(progressRef.current, target, 6.5, dt);
 
-      // Subtle velocity-driven parallax between depth layers.
       const vel = lastTop.current === null ? 0 : (lastTop.current - cRect.top) / Math.max(0.008, dt);
       lastTop.current = cRect.top;
       const targetParallax = THREE.MathUtils.clamp(vel * 0.012, -14, 14);
@@ -462,22 +465,20 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
       sharedUniforms.uParallax.value = parallaxRef.current;
 
       const p = progressRef.current;
-      // Origin point awakens brightly when About Me enters, then softens into the stream.
       const originPulse =
-        THREE.MathUtils.smoothstep(p, 0.005, 0.05) * (1.0 - THREE.MathUtils.smoothstep(p, 0.08, 0.25) * 0.55);
+        THREE.MathUtils.smoothstep(p, 0.005, 0.05) * (1.0 - THREE.MathUtils.smoothstep(p, 0.08, 0.24) * 0.55);
       if (originSparkMat.uniforms.uIntensity) originSparkMat.uniforms.uIntensity.value = originPulse;
       if (originSparkRef.current) {
-        const s = (isCompact ? 48 : 72) * (0.45 + originPulse * 0.7);
+        const s = (isCompact ? 46 : 68) * (0.45 + originPulse * 0.7);
         originSparkRef.current.scale.set(s, s, 1);
       }
 
-      // Tail point converges, flares briefly, then shrinks and dims into particles.
       const tailAppear = THREE.MathUtils.smoothstep(p, 0.88, 0.96);
-      const tailDissolve = 1.0 - THREE.MathUtils.smoothstep(p, 0.96, 1.0) * 0.65;
+      const tailDissolve = 1.0 - THREE.MathUtils.smoothstep(p, 0.96, 1.0) * 0.68;
       const tailInt = tailAppear * tailDissolve;
       if (tailSparkMat.uniforms.uIntensity) tailSparkMat.uniforms.uIntensity.value = tailInt;
       if (tailSparkRef.current) {
-        const s = (isCompact ? 42 : 64) * Math.max(0.2, tailDissolve);
+        const s = (isCompact ? 40 : 60) * Math.max(0.2, tailDissolve);
         tailSparkRef.current.scale.set(s, s, 1);
       }
     } else {
@@ -500,9 +501,9 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
 
   return (
     <>
-      <mesh geometry={ribbonGeo} material={materials.hazeMat} frustumCulled={false} />
-      <mesh geometry={ribbonGeo} material={materials.coreMat} frustumCulled={false} />
-      {materials.filamentMats.map((mat, i) => (
+      <mesh geometry={ribbonGeo} material={materials.hazeOuterMat} frustumCulled={false} />
+      <mesh geometry={ribbonGeo} material={materials.hazeInnerMat} frustumCulled={false} />
+      {materials.strandMats.map((mat, i) => (
         <mesh key={i} geometry={ribbonGeo} material={mat} frustumCulled={false} />
       ))}
       <points geometry={particleGeo} material={materials.particleMat} frustumCulled={false} />

@@ -202,6 +202,19 @@ export function Pipeline({ containerRef }: Props) {
           className="pipeline-layer pipeline-core"
           stroke={`url(#${ids.core})`}
         />
+        {[-12, -5, 5, 12].map((dx) => (
+          <path
+            key={dx}
+            data-pipeline-draw
+            pathLength={1}
+            d={geometry.path}
+            transform={`translate(${dx}, 0)`}
+            className="pipeline-layer"
+            stroke={`url(#${ids.core})`}
+            strokeWidth={1.25}
+            opacity={0.35}
+          />
+        ))}
         <g mask={`url(#${ids.mask}-drawn)`}>
           <path
             pathLength={1}
