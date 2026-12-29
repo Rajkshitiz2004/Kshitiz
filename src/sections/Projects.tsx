@@ -92,7 +92,7 @@ export function Projects({ section }: { section: Section }) {
                   <span data-parallax="24" className="index-numeral" aria-hidden="true">
                     {pad(i + 1)}
                   </span>
-                  <div data-reveal>
+                  <div data-reveal className="project-glass rounded-2xl p-6 md:p-7">
                     <h3 data-split className="font-display text-[clamp(1.35rem,2vw,2rem)] leading-tight font-bold">{p.title}</h3>
                     <p className="mt-4 text-muted">{p.summary}</p>
                     <ul className="meta mt-5 flex flex-wrap gap-2" aria-label="Technology stack">

@@ -33,7 +33,7 @@ export function Education({ section }: { section: Section }) {
           {entries.map((e) => (
             <li key={`${e.degree}-${e.institution}`} className="milestone relative pl-14">
               <span className="orbit-node" aria-hidden="true" />
-              <div data-reveal>
+              <div data-reveal className="project-glass max-w-3xl rounded-2xl p-6 md:p-8">
                 <p className="meta text-cyan">{e.duration}</p>
                 <h3 className="font-display mt-3 text-[clamp(1.4rem,3vw,2.5rem)] leading-tight font-bold">{e.degree}</h3>
                 <p className="mt-2 text-lg">{e.institution}</p>

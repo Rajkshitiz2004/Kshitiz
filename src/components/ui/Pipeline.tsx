@@ -10,11 +10,19 @@ interface Props {
   containerRef: RefObject<HTMLDivElement | null>;
 }
 
-const EMPTY: PipelineGeometry = { width: 1, height: 1, path: '', points3d: [], nodes: [] };
+const EMPTY: PipelineGeometry = {
+  width: 1,
+  height: 1,
+  path: '',
+  points3d: [],
+  nodes: [],
+  endY: 1,
+};
 
 /**
- * Continuous 3D frosted-metallic pipeline connecting About me, Reel (conical helix),
- * and every Project preview. Uses WebGL specular metallic shader with SVG fallback.
+ * Perlin Noise Flow Field from About me to the end of Selected projects:
+ * a 3D curl-noise streamline & particle flow field in WebGL,
+ * plus a clean SVG fallback when WebGL is unavailable.
  */
 export function Pipeline({ containerRef }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -44,7 +52,12 @@ export function Pipeline({ containerRef }: Props) {
       raf = requestAnimationFrame(() => {
         const next = measurePipeline(container);
         setGeometry((prev) =>
-          prev.width === next.width && prev.height === next.height && prev.path === next.path ? prev : next,
+          prev.width === next.width &&
+          prev.height === next.height &&
+          prev.path === next.path &&
+          prev.endY === next.endY
+            ? prev
+            : next,
         );
       });
     };
@@ -61,6 +74,8 @@ export function Pipeline({ containerRef }: Props) {
       window.removeEventListener('resize', update);
     };
   }, [containerRef]);
+
+  const endY = geometry.endY || geometry.height;
 
   useLayoutEffect(() => {
     if (use3D) return;
@@ -81,7 +96,7 @@ export function Pipeline({ containerRef }: Props) {
           scrollTrigger: {
             trigger: container,
             start: 'top 65%',
-            end: 'bottom 75%',
+            end: `top+=${endY} 75%`,
             scrub: 0.6,
           },
         },
@@ -89,16 +104,22 @@ export function Pipeline({ containerRef }: Props) {
     });
 
     return () => mm.revert();
-  }, [containerRef, geometry.path, use3D]);
+  }, [containerRef, geometry.path, endY, use3D]);
 
   if (!geometry.path) return null;
 
   if (use3D && geometry.points3d.length >= 2) {
     return (
       <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <div className="flow-field-scrim" />
         <GraphicsBoundary onError={() => setWebglFailed(true)}>
           <Suspense fallback={null}>
-            <PipelineScene containerRef={containerRef} points3d={geometry.points3d} width={geometry.width} />
+            <PipelineScene
+              containerRef={containerRef}
+              points3d={geometry.points3d}
+              width={geometry.width}
+              endY={geometry.endY}
+            />
           </Suspense>
         </GraphicsBoundary>
       </div>
@@ -114,31 +135,31 @@ export function Pipeline({ containerRef }: Props) {
     >
       <defs>
         <filter id={ids.blur} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="14" />
+          <feGaussianBlur stdDeviation="16" />
         </filter>
 
         <linearGradient id={ids.glow} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#052e16" stopOpacity="0.45" />
-          <stop offset="50%" stopColor="#22c55e" stopOpacity="0.48" />
-          <stop offset="100%" stopColor="#052e16" stopOpacity="0.35" />
+          <stop offset="0%" stopColor="#14400f" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#a3e635" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#14400f" stopOpacity="0.35" />
         </linearGradient>
 
         <linearGradient id={ids.glass} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#bef264" stopOpacity="0.22" />
-          <stop offset="50%" stopColor="#4ade80" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#166534" stopOpacity="0.24" />
+          <stop offset="0%" stopColor="#c8f53a" stopOpacity="0.22" />
+          <stop offset="50%" stopColor="#a3e635" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#2f7fb5" stopOpacity="0.24" />
         </linearGradient>
 
         <linearGradient id={ids.rim} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#f7fee7" stopOpacity="0.35" />
+          <stop offset="0%" stopColor="#f4ffd6" stopOpacity="0.35" />
           <stop offset="50%" stopColor="#a3e635" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#4ade80" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#a3e635" stopOpacity="0.25" />
         </linearGradient>
 
         <linearGradient id={ids.core} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#bef264" stopOpacity="0.88" />
-          <stop offset="50%" stopColor="#f7fee7" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#84cc16" stopOpacity="0.82" />
+          <stop offset="0%" stopColor="#c8f53a" stopOpacity="0.88" />
+          <stop offset="50%" stopColor="#f4ffd6" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#4fa8d8" stopOpacity="0.82" />
         </linearGradient>
 
         <linearGradient id={ids.pulse} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -146,7 +167,7 @@ export function Pipeline({ containerRef }: Props) {
           <stop offset="100%" stopColor="#a3e635" stopOpacity="0.92" />
         </linearGradient>
 
-        <linearGradient id={ids.maskGrad} x1="0" y1="0" x2="0" y2={geometry.height} gradientUnits="userSpaceOnUse">
+        <linearGradient id={ids.maskGrad} x1="0" y1="0" x2="0" y2={endY} gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
           <stop offset="6%" stopColor="#ffffff" stopOpacity="1" />
           <stop offset="93%" stopColor="#ffffff" stopOpacity="1" />

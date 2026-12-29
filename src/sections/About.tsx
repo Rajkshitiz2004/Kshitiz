@@ -7,7 +7,7 @@ export function About({ section }: { section: Section }) {
   const { statement, description, focusAreas, avatar, facts } = portfolio.about;
   return (
     <SectionShell section={section}>
-      <p data-reveal className="font-display relative z-10 max-w-5xl text-[clamp(1.75rem,4.6vw,4rem)] leading-[1.12] font-bold">
+      <p data-pipeline-origin data-reveal className="font-display relative z-10 max-w-5xl text-[clamp(1.75rem,4.6vw,4rem)] leading-[1.12] font-bold">
         {statement}
       </p>
       <div className="mt-16 grid gap-14 lg:grid-cols-12">
@@ -30,9 +30,9 @@ export function About({ section }: { section: Section }) {
             </figure>
           )}
         </div>
-        <ul data-pipeline-origin className="relative z-10 lg:col-span-6 lg:col-start-7">
+        <ul className="relative z-10 lg:col-span-6 lg:col-start-7">
           {focusAreas.map((area, i) => (
-            <li key={area.title} data-reveal className={`glass mb-4 p-6 md:p-8 ${i % 2 ? 'md:ml-16' : ''}`}>
+            <li key={area.title} data-reveal className={`project-glass mb-4 rounded-2xl p-6 md:p-8 ${i % 2 ? 'md:ml-16' : ''}`}>
               <h3 className="font-display text-xl font-bold">{area.title}</h3>
               <p className="mt-3 text-muted">{area.description}</p>
             </li>

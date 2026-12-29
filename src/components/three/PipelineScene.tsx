@@ -5,437 +5,593 @@ import type { Point3D } from '../../lib/pipelinePath';
 import { MOTION_OK } from '../../lib/motion';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
-const RIBBON_SEGMENTS = 560;
-const PARTICLE_COUNT = 260;
-const PI = Math.PI;
+/*
+ * Perlin / Simplex Curl-Noise Flow Field.
+ *
+ * - Layer 1: Volumetric noise-warped aurora bands (deep olive/emerald wash + bright lime core).
+ * - Layer 2: 140+ ultra-fine streamlines displaced by 3D Simplex FBM & curl-like flow fields,
+ *            pinching into white-hot caustics and fanning wide organically.
+ * - Layer 3: 520+ stardust particles continuously advected along the flow tangent + curl field.
+ */
 
-const RIBBON_VERTEX = /* glsl */ `
+const SEGMENTS = 1800;
+
+const SIMPLEX_NOISE_GLSL = /* glsl */ `
+  vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+  float snoise(vec3 v) {
+    const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g = step(x0.yzx, x0.xyz);
+    vec3 l = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+    i = mod(i, 289.0);
+    vec4 p = permute(permute(permute(
+              i.z + vec4(0.0, i1.z, i2.z, 1.0))
+            + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+            + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    float n_ = 1.0 / 7.0;
+    vec3 ns = n_ * D.wyz - D.xzx;
+    vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_);
+    vec4 x = x_ * ns.x + ns.yyyy;
+    vec4 y = y_ * ns.x + ns.yyyy;
+    vec4 h = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0) * 2.0 + 1.0;
+    vec4 s1 = floor(b1) * 2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+    vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+  }
+
+  // 2-octave divergence-free-like curl perturbation in 2D driven by 3D Simplex noise.
+  vec2 curlField(vec2 p, float t) {
+    float n1 = snoise(vec3(p, t));
+    float n2 = snoise(vec3(p * 2.05 + vec2(5.2, 1.3), t * 1.25));
+    float a = (n1 * 0.68 + n2 * 0.32) * 3.14159265;
+    return vec2(cos(a), sin(a));
+  }
+`;
+
+// Smooth leading edge for scroll reveal, plus soft fade-in off right edge and dissolve off side at bottom.
+const REVEAL_GLSL = /* glsl */ `
+  uniform float uProgress;
+  float revealAt(float arc) {
+    float r = 1.0 - smoothstep(max(0.0, uProgress - 0.14), uProgress + 0.02, arc);
+    return r * smoothstep(0.0, 0.025, arc) * smoothstep(1.0, 0.87, arc);
+  }
+`;
+
+const BAND_VERTEX = /* glsl */ `
   uniform float uTime;
-  uniform float uWidth;
-  uniform float uSpread;
-  uniform float uLane;
-  uniform float uTwist;
+  uniform float uBundle;
+  uniform float uThickness;
   uniform float uParallax;
+  uniform float uHaze;
+  uniform vec2 uPointer;
 
   attribute vec3 aTangent;
-  attribute float aSide;
   attribute float aArc;
+  attribute float aSide;
+  attribute float aLane;
+  attribute float aSeed;
+  attribute float aHue;
+  attribute float aCurvature;
 
-  varying vec2 vUv;
+  varying float vArc;
+  varying float vAcross;
+  varying float vSeed;
+  varying float vHue;
+  varying float vLane;
+  varying float vFacing;
   varying float vDepth;
-  varying float vPinch;
+  varying float vCurlEnergy;
+  varying float vTurn;
+
+  ${SIMPLEX_NOISE_GLSL}
 
   void main() {
-    vUv = vec2(aArc, aSide * 0.5 + 0.5);
+    // Enter already full-width from beyond the right screen edge; taper softly only as it dissolves off-screen.
+    float env = smoothstep(1.0, 0.90, aArc);
 
-    // Taper smoothly from a concentrated pinpoint in About Me (0.0)
-    // and converge back to a concentrated point after Projects (1.0).
-    float originEnv = smoothstep(0.0, 0.085, aArc);
-    float tailEnv = smoothstep(1.0, 0.88, aArc);
-    float endMask = originEnv * tailEnv;
+    vec2 t2 = normalize(aTangent.xy + vec2(0.0001));
+    vec2 perp = vec2(-t2.y, t2.x);
 
-    // Fan wide across sweeping stretches and pinch/braid into white-hot twists.
-    float pinchWave = sin(aArc * ${PI.toFixed(5)} * 4.5 + 0.45 + uLane * 0.16);
-    float pinchFactor = mix(0.06, 1.0, pow(abs(pinchWave), 0.72));
-    float signedSpread = sign(pinchWave) * pinchFactor;
+    // Coherent, silky 3D ribbon roll shared smoothly across all strands.
+    float noiseRoll = snoise(vec3(aArc * 2.0, 0.0, uTime * 0.06)) * 0.75;
+    float theta = aArc * 8.0 + uTime * 0.10 + noiseRoll;
+    float c = cos(theta);
+    float s = sin(theta);
 
-    vec2 tang2 = normalize(aTangent.xy + vec2(0.0001, 0.0001));
-    vec2 perp = vec2(-tang2.y, tang2.x);
+    // Keep the ribbon lush and wide across the full viewport instead of pinching to zero.
+    float rollSpread = mix(0.54, 1.0, 0.5 + 0.5 * c);
 
-    // Subtle organic curtain drift so strands breathe gently without sinusoidal jitter.
-    float drift = sin(aArc * 8.0 - uTime * 0.65 + uLane * 2.1 + uTwist) * 14.0 * pinchFactor;
-    float lateral = (uLane * uSpread * signedSpread + drift) * endMask;
-    float zFan = uLane * (uSpread * 0.52) * signedSpread * endMask;
+    // Turning-point expansion: gently wider around bends.
+    float turnStrength = clamp(abs(aCurvature) * 220.0, 0.0, 1.0);
+    float turnBoost = 1.0 + turnStrength * 0.28;
 
-    float halfW = uWidth * mix(0.25, 1.0, endMask);
-    vec3 displaced = position;
-    displaced.xy += perp * (aSide * halfW + lateral);
-    displaced.z += zFan;
+    // Coherent Perlin/Simplex flow field: neighboring lanes sample adjacent noise coordinates.
+    vec2 flowSample = vec2(aArc * 4.5 - uTime * 0.06, aLane * 1.1);
+    vec2 curl = curlField(flowSample, uTime * 0.12);
+    float fbm = snoise(vec3(aArc * 3.2 - uTime * 0.08, aLane * 0.8, 0.5));
 
-    // Subtle scroll-linked parallax based on 3D depth.
-    displaced.x += (displaced.z / 130.0) * uParallax;
+    float breathe = 0.88 + 0.20 * snoise(vec3(aArc * 2.4, 0.0, uTime * 0.10));
+    float flowDisplace = (curl.x * 0.15 + fbm * 0.11) * (1.0 - uHaze * 0.85);
+    float rawLane = (aLane + flowDisplace) * uBundle * breathe * rollSpread * turnBoost * env;
 
-    vDepth = clamp((displaced.z + 150.0) / 300.0, 0.0, 1.0);
-    vPinch = 1.0 - pinchFactor;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
+    // Curvature-safe rational clamp on the inner side of turns:
+    // never crosses center of curvature (zero knots / zero fan stripes),
+    // while packing inner-turn streamlines densely and fanning outer-turn streamlines wide.
+    float innerLane = max(0.0, rawLane * aCurvature);
+    float safeLane = rawLane / (1.0 + innerLane * 1.85);
+
+    vec3 pos = position;
+    pos.xy += perp * safeLane;
+    pos.z += rawLane * s * 0.45 + curl.y * 24.0 * (1.0 - uHaze);
+
+    // Subtle desktop pointer eddy perturbation.
+    pos.x += uPointer.x * (16.0 + 18.0 * abs(aLane)) * env;
+    pos.y += uPointer.y * 12.0 * env;
+
+    // Apply the same curvature-safe clamp to wide haze quads so bends never fold into radial wedges.
+    float rawThick = uThickness * mix(1.0, rollSpread * turnBoost * mix(0.5, 1.0, env), uHaze);
+    float sideOffset = aSide * rawThick;
+    float innerSide = max(0.0, sideOffset * aCurvature) * uHaze;
+    float safeSideOffset = sideOffset / (1.0 + innerSide * 1.3);
+    pos.xy += perp * safeSideOffset;
+
+    // Velocity lean with scroll speed.
+    pos.x += (pos.z / 130.0) * uParallax;
+
+    vArc = aArc;
+    vAcross = aSide;
+    vSeed = aSeed;
+    vHue = aHue;
+    vLane = aLane;
+    vFacing = rollSpread;
+    vDepth = clamp(0.5 + (rawLane * s * 0.45) / (uBundle * 1.8 + 1.0), 0.0, 1.0);
+    vCurlEnergy = clamp(0.5 + 0.5 * fbm, 0.0, 1.0);
+    vTurn = turnStrength;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
 
-const RIBBON_FRAGMENT = /* glsl */ `
+const STRAND_FRAGMENT = /* glsl */ `
   uniform float uTime;
-  uniform float uProgress;
-  uniform float uMode; // 0 = wide aurora haze, 1 = crisp fiber strand
-  uniform float uLane;
   uniform float uOpacity;
+  ${REVEAL_GLSL}
 
-  varying vec2 vUv;
+  varying float vArc;
+  varying float vAcross;
+  varying float vSeed;
+  varying float vHue;
+  varying float vLane;
+  varying float vFacing;
   varying float vDepth;
-  varying float vPinch;
+  varying float vCurlEnergy;
+  varying float vTurn;
 
   void main() {
-    float arc = vUv.x;
-    float across = abs(vUv.y - 0.5) * 2.0;
+    float reveal = revealAt(vArc);
+    if (reveal <= 0.002) discard;
 
-    // Smooth scroll-synchronized reveal with soft feathered leading energy front.
-    float reveal = 1.0 - smoothstep(max(0.0, uProgress - 0.085), uProgress + 0.015, arc);
-    if (reveal <= 0.001) discard;
+    float profile = exp(-vAcross * vAcross * 2.5);
 
-    float headDist = abs(arc - uProgress);
-    float headBoost = exp(-headDist * headDist * 240.0) * 0.45 * step(0.01, uProgress);
-    float endFade = smoothstep(0.0, 0.035, arc) * smoothstep(1.0, 0.90, arc);
+    vec3 lime = vec3(0.78, 1.00, 0.20);
+    vec3 yellow = vec3(0.95, 1.00, 0.50);
+    vec3 cyan = vec3(0.26, 0.84, 1.00);
+    vec3 hot = vec3(0.99, 1.00, 0.92);
 
-    vec3 forest = vec3(0.02, 0.20, 0.08);
-    vec3 emerald = vec3(0.11, 0.72, 0.34);
-    vec3 chartreuse = vec3(0.56, 0.88, 0.19);
-    vec3 neonLime = vec3(0.76, 0.97, 0.38);
-    vec3 hotCore = vec3(0.98, 1.00, 0.92);
+    vec3 col = mix(lime, yellow, fract(vSeed * 7.13));
+    col = mix(col, cyan, vHue * 0.90);
 
-    float intensity = 0.0;
-    vec3 color = emerald;
+    // Travelling energy glints along each Perlin streamline.
+    float glint = pow(
+      0.5 + 0.5 * sin(vArc * (64.0 + vSeed * 88.0) - uTime * (1.35 + vSeed * 1.5) + vSeed * 40.0),
+      14.0
+    );
+    // Caustic white-hot core amplified around wide, dense turning points.
+    float crease = (1.0 - vFacing) * (1.0 - abs(vLane)) + vTurn * 0.28 * (1.0 - abs(vLane));
+    col = mix(col, hot, clamp(crease * 0.65 + glint * 0.60 + vCurlEnergy * 0.18, 0.0, 1.0));
 
-    if (uMode < 0.5) {
-      // Wide painterly emerald/chartreuse aurora haze.
-      float gauss = exp(-across * across * 3.8);
-      color = mix(forest, mix(emerald, chartreuse, 0.35), gauss);
-      intensity = gauss * 0.34;
-    } else {
-      // Ultra-crisp fiber-optic thread with traveling energy pulse.
-      float pulse = 0.82 + 0.22 * sin(arc * 22.0 - uTime * 2.1 + uLane * 2.6);
-      float halo = exp(-across * across * 14.0);
-      float crisp = exp(-across * across * 95.0);
+    float centre = 1.0 - abs(vLane);
+    float strength = (0.42 + 0.58 * centre) * mix(0.65, 1.0, fract(vSeed * 3.71));
+    strength *= mix(0.76, 1.24, vDepth) * (0.92 + glint * 1.35) * (1.0 + vTurn * 0.32);
 
-      float centerBias = 1.0 - abs(uLane);
-      vec3 strandTone = mix(emerald, chartreuse, smoothstep(0.0, 0.65, centerBias));
-      strandTone = mix(strandTone, neonLime, smoothstep(0.45, 1.0, centerBias));
-
-      color = mix(strandTone, hotCore, crisp * (0.45 + vPinch * 0.45) + headBoost * 0.3);
-      intensity = (halo * 0.28 + crisp * 0.92) * pulse;
-    }
-
-    float depthScale = mix(0.72, 1.12, vDepth);
-    float alpha = intensity * reveal * endFade * uOpacity * depthScale * (1.0 + headBoost);
-    alpha = clamp(alpha, 0.0, 1.0);
-
-    gl_FragColor = vec4(color * alpha, alpha);
+    float alpha = clamp(profile * strength * reveal * uOpacity, 0.0, 1.0);
+    gl_FragColor = vec4(col * alpha, alpha);
   }
 `;
 
-const PARTICLE_VERTEX = /* glsl */ `
+const HAZE_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
   uniform float uTime;
-  uniform float uProgress;
+  ${REVEAL_GLSL}
+
+  varying float vArc;
+  varying float vAcross;
+  varying float vFacing;
+  varying float vCurlEnergy;
+
+  void main() {
+    float reveal = revealAt(vArc);
+    if (reveal <= 0.002) discard;
+    float g = exp(-vAcross * vAcross * 3.2);
+    float cloud = 0.82 + 0.18 * sin(vArc * 10.0 - uTime * 0.35 + vCurlEnergy * 2.5);
+    float alpha = clamp(g * reveal * uOpacity * cloud * mix(0.75, 1.0, vFacing), 0.0, 1.0);
+    gl_FragColor = vec4(uColor * alpha, alpha);
+  }
+`;
+
+const DUST_VERTEX = /* glsl */ `
+  uniform float uTime;
   uniform float uPixelRatio;
   uniform float uParallax;
+  ${REVEAL_GLSL}
+  ${SIMPLEX_NOISE_GLSL}
 
+  attribute vec3 aTangent;
   attribute float aArc;
   attribute float aSize;
   attribute float aPhase;
-  attribute vec3 aScatter;
+  attribute float aSpeed;
+  attribute vec3 aDrift;
 
   varying float vAlpha;
   varying float vTint;
 
   void main() {
-    float reveal = 1.0 - smoothstep(max(0.0, uProgress - 0.055), uProgress + 0.02, aArc);
+    // Continuous forward advection along local tangent + Simplex curl swirl, seamless lifecycle fade.
+    float life = fract(uTime * aSpeed + aPhase);
+    float lifeFade = sin(life * 3.14159265);
 
-    float tailFactor = smoothstep(0.85, 1.0, aArc);
-    float driftAmp = mix(1.0, 2.2, tailFactor);
+    vec2 t2 = normalize(aTangent.xy + vec2(0.0001));
+    vec2 perp = vec2(-t2.y, t2.x);
+    vec2 curl = curlField(vec2(aArc * 10.0 + life * 1.6, aPhase * 3.1), uTime * 0.22);
 
     vec3 pos = position;
-    pos.x += sin(uTime * 0.85 + aPhase) * aScatter.x * driftAmp;
-    pos.y += cos(uTime * 0.72 + aPhase * 1.3) * aScatter.y * driftAmp;
-    pos.z += sin(uTime * 0.55 + aPhase * 0.8) * aScatter.z;
+    pos.xy += t2 * ((life - 0.5) * 210.0);
+    pos.xy += perp * (curl.x * aDrift.x * 2.2);
+    pos.z += curl.y * aDrift.z * 2.0;
     pos.x += (pos.z / 130.0) * uParallax;
 
-    float originFade = smoothstep(0.0, 0.03, aArc);
-    float tailFade = smoothstep(1.0, 0.91, aArc);
-    float twinkle = 0.6 + 0.4 * sin(uTime * 2.5 + aPhase * 3.0);
-
-    vAlpha = reveal * originFade * tailFade * twinkle;
+    float twinkle = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(uTime * 2.1 + aPhase * 12.0), 3.0);
+    vAlpha = revealAt(aArc) * lifeFade * twinkle;
     vTint = fract(aPhase * 1.618);
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aSize * uPixelRatio * mix(0.8, 1.2, clamp((pos.z + 150.0) / 300.0, 0.0, 1.0));
+    gl_PointSize = aSize * uPixelRatio;
   }
 `;
 
-const PARTICLE_FRAGMENT = /* glsl */ `
+const DUST_FRAGMENT = /* glsl */ `
   varying float vAlpha;
   varying float vTint;
 
   void main() {
     if (vAlpha <= 0.01) discard;
-    vec2 c = gl_PointCoord - vec2(0.5);
-    float d = length(c) * 2.0;
+    float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
     if (d > 1.0) discard;
-
-    float glow = exp(-d * d * 5.0);
-    vec3 emerald = vec3(0.24, 0.86, 0.44);
-    vec3 neonLime = vec3(0.76, 0.96, 0.36);
-    vec3 hot = vec3(0.98, 1.00, 0.92);
-
-    vec3 col = mix(emerald, neonLime, vTint);
-    col = mix(col, hot, exp(-d * d * 16.0) * 0.75);
-
-    float alpha = glow * vAlpha * 0.78;
+    vec3 col = vTint < 0.60
+      ? vec3(0.76, 0.98, 0.28)
+      : (vTint < 0.84 ? vec3(0.36, 0.80, 1.0) : vec3(0.96, 1.0, 0.88));
+    float alpha = exp(-d * d * 3.8) * vAlpha * 0.95;
     gl_FragColor = vec4(col * alpha, alpha);
   }
 `;
 
-const SPARK_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+function rand(seed: number) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+interface StrandSpec {
+  lane: number;
+  seed: number;
+  hue: number;
+}
+
+function makeStrands(count: number): StrandSpec[] {
+  return Array.from({ length: count }, (_, i) => {
+    const u = ((i + 0.5) / count) * 2 - 1;
+    const lane = THREE.MathUtils.clamp(
+      Math.sign(u) * Math.pow(Math.abs(u), 1.12) + (rand(i + 11) - 0.5) * 0.025,
+      -1,
+      1,
+    );
+    const cyanChance = 0.14 + 0.52 * Math.max(0, lane);
+    return { lane, seed: rand(i + 37), hue: rand(i + 59) < cyanChance ? 1 : 0 };
+  });
+}
+
+function buildBandGeometry(curve: THREE.CatmullRomCurve3, strands: StrandSpec[]) {
+  const perStrand = (SEGMENTS + 1) * 2;
+  const total = perStrand * strands.length;
+  const position = new Float32Array(total * 3);
+  const tangent = new Float32Array(total * 3);
+  const arc = new Float32Array(total);
+  const side = new Float32Array(total);
+  const lane = new Float32Array(total);
+  const seed = new Float32Array(total);
+  const hue = new Float32Array(total);
+  const curvature = new Float32Array(total);
+  const index = new Uint32Array(SEGMENTS * 6 * strands.length);
+
+  const pts: THREE.Vector3[] = [];
+  const tans: THREE.Vector3[] = [];
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const t = i / SEGMENTS;
+    pts.push(curve.getPointAt(t));
+    tans.push(curve.getTangentAt(t));
   }
-`;
 
-const SPARK_FRAGMENT = /* glsl */ `
-  uniform float uIntensity;
-  varying vec2 vUv;
-  void main() {
-    if (uIntensity <= 0.005) discard;
-    float d = length(vUv - vec2(0.5)) * 2.0;
-    if (d > 1.0) discard;
-    float halo = exp(-d * d * 5.5);
-    float core = exp(-d * d * 26.0);
-    vec3 col = mix(vec3(0.60, 0.93, 0.25), vec3(0.98, 1.0, 0.92), core);
-    float alpha = clamp((halo * 0.5 + core * 0.95) * uIntensity, 0.0, 1.0);
-    gl_FragColor = vec4(col * alpha, alpha);
+  // Compute signed 2D curvature along the XY projection and smooth it so turning-point
+  // widening and inner-bend clamping transition seamlessly without discontinuities.
+  const rawCurv = new Float32Array(SEGMENTS + 1);
+  for (let i = 1; i < SEGMENTS; i++) {
+    const pPrev = pts[i - 1]!;
+    const pNext = pts[i + 1]!;
+    const ds = Math.hypot(pNext.x - pPrev.x, pNext.y - pPrev.y);
+    if (ds < 1e-4) continue;
+    const tPrev = tans[i - 1]!;
+    const tNext = tans[i + 1]!;
+    const tCurr = tans[i]!;
+    const lenC = Math.hypot(tCurr.x, tCurr.y) || 1;
+    const lenP = Math.hypot(tPrev.x, tPrev.y) || 1;
+    const lenN = Math.hypot(tNext.x, tNext.y) || 1;
+    const tx = tCurr.x / lenC;
+    const ty = tCurr.y / lenC;
+    const dtx = tNext.x / lenN - tPrev.x / lenP;
+    const dty = tNext.y / lenN - tPrev.y / lenP;
+    rawCurv[i] = (tx * dty - ty * dtx) / ds;
   }
-`;
+  rawCurv[0] = rawCurv[1]!;
+  rawCurv[SEGMENTS] = rawCurv[SEGMENTS - 1]!;
 
-function buildRibbonGeometry(curve: THREE.CatmullRomCurve3, segments: number) {
-  const vertexCount = (segments + 1) * 2;
-  const positions = new Float32Array(vertexCount * 3);
-  const tangents = new Float32Array(vertexCount * 3);
-  const sides = new Float32Array(vertexCount);
-  const arcs = new Float32Array(vertexCount);
-  const indices: number[] = [];
-
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const pt = curve.getPointAt(t);
-    const tan = curve.getTangentAt(t);
-
-    for (let s = 0; s < 2; s++) {
-      const idx = i * 2 + s;
-      positions[idx * 3] = pt.x;
-      positions[idx * 3 + 1] = pt.y;
-      positions[idx * 3 + 2] = pt.z;
-
-      tangents[idx * 3] = tan.x;
-      tangents[idx * 3 + 1] = tan.y;
-      tangents[idx * 3 + 2] = tan.z;
-
-      sides[idx] = s === 0 ? -1 : 1;
-      arcs[idx] = t;
+  const smoothPass = (src: Float32Array, radius: number) => {
+    const out = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i++) {
+      let sum = 0;
+      let count = 0;
+      const start = Math.max(0, i - radius);
+      const end = Math.min(src.length - 1, i + radius);
+      for (let j = start; j <= end; j++) {
+        sum += src[j]!;
+        count++;
+      }
+      out[i] = sum / count;
     }
+    return out;
+  };
+  const curvSmooth = smoothPass(smoothPass(rawCurv, 8), 8);
 
-    if (i < segments) {
-      const a = i * 2;
-      const b = i * 2 + 1;
-      const c = (i + 1) * 2;
-      const d = (i + 1) * 2 + 1;
-      indices.push(a, b, c, b, d, c);
+  let ii = 0;
+  strands.forEach((spec, k) => {
+    const base = k * perStrand;
+    for (let i = 0; i <= SEGMENTS; i++) {
+      const p = pts[i]!;
+      const tn = tans[i]!;
+      const cv = curvSmooth[i]!;
+      for (let s = 0; s < 2; s++) {
+        const v = base + i * 2 + s;
+        position.set([p.x, p.y, p.z], v * 3);
+        tangent.set([tn.x, tn.y, tn.z], v * 3);
+        arc[v] = i / SEGMENTS;
+        side[v] = s === 0 ? -1 : 1;
+        lane[v] = spec.lane;
+        seed[v] = spec.seed;
+        hue[v] = spec.hue;
+        curvature[v] = cv;
+      }
+      if (i < SEGMENTS) {
+        const a = base + i * 2;
+        index.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], ii);
+        ii += 6;
+      }
     }
-  }
+  });
 
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('aTangent', new THREE.BufferAttribute(tangents, 3));
-  geo.setAttribute('aSide', new THREE.BufferAttribute(sides, 1));
-  geo.setAttribute('aArc', new THREE.BufferAttribute(arcs, 1));
-  geo.setIndex(indices);
+  geo.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geo.setAttribute('aTangent', new THREE.BufferAttribute(tangent, 3));
+  geo.setAttribute('aArc', new THREE.BufferAttribute(arc, 1));
+  geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
+  geo.setAttribute('aLane', new THREE.BufferAttribute(lane, 1));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  geo.setAttribute('aHue', new THREE.BufferAttribute(hue, 1));
+  geo.setAttribute('aCurvature', new THREE.BufferAttribute(curvature, 1));
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
   return geo;
 }
 
-function buildParticleGeometry(curve: THREE.CatmullRomCurve3, count: number, isCompact: boolean) {
-  const positions = new Float32Array(count * 3);
-  const arcs = new Float32Array(count);
-  const sizes = new Float32Array(count);
-  const phases = new Float32Array(count);
-  const scatters = new Float32Array(count * 3);
-
-  const rand = (seed: number) => {
-    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-    return x - Math.floor(x);
-  };
+function buildDustGeometry(curve: THREE.CatmullRomCurve3, count: number, bundle: number) {
+  const position = new Float32Array(count * 3);
+  const tangent = new Float32Array(count * 3);
+  const arc = new Float32Array(count);
+  const size = new Float32Array(count);
+  const phase = new Float32Array(count);
+  const speed = new Float32Array(count);
+  const drift = new Float32Array(count * 3);
 
   for (let i = 0; i < count; i++) {
-    let t = rand(i + 1);
-    if (i % 5 === 0) t = rand(i + 101) * 0.12;
-    else if (i % 5 === 1) t = 0.86 + rand(i + 203) * 0.14;
-
-    const pt = curve.getPointAt(t);
-    const spread = (isCompact ? 55 : 110) * Math.sin(Math.min(1, Math.max(0.05, t)) * Math.PI);
-    const ox = (rand(i + 307) - 0.5) * spread * 2;
-    const oy = (rand(i + 409) - 0.5) * spread * 1.1;
-    const oz = (rand(i + 503) - 0.5) * 95;
-
-    positions[i * 3] = pt.x + ox;
-    positions[i * 3 + 1] = pt.y + oy;
-    positions[i * 3 + 2] = pt.z + oz;
-
-    arcs[i] = t;
-    sizes[i] = (isCompact ? 3.5 : 5) + rand(i + 601) * (isCompact ? 5.5 : 8);
-    phases[i] = rand(i + 701) * Math.PI * 2;
-
-    scatters[i * 3] = 7 + rand(i + 809) * 18;
-    scatters[i * 3 + 1] = 7 + rand(i + 907) * 16;
-    scatters[i * 3 + 2] = 10 + rand(i + 1009) * 20;
+    const t = rand(i + 1);
+    const p = curve.getPointAt(t);
+    const tn = curve.getTangentAt(t);
+    const env = Math.sin(Math.PI * THREE.MathUtils.clamp(t, 0.02, 0.98));
+    const across = (rand(i + 307) * 2 - 1) * bundle * 1.45 * env;
+    const along = (rand(i + 409) - 0.5) * 48;
+    position[i * 3] = p.x - tn.y * across + tn.x * along;
+    position[i * 3 + 1] = p.y + tn.x * across + tn.y * along;
+    position[i * 3 + 2] = p.z + (rand(i + 503) - 0.5) * 120;
+    tangent.set([tn.x, tn.y, tn.z], i * 3);
+    arc[i] = t;
+    size[i] = 1.6 + Math.pow(rand(i + 601), 2.8) * 6.5;
+    phase[i] = rand(i + 701);
+    speed[i] = 0.06 + rand(i + 751) * 0.14;
+    drift.set([8 + rand(i + 809) * 18, 8 + rand(i + 907) * 16, 10 + rand(i + 1009) * 18], i * 3);
   }
 
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('aArc', new THREE.BufferAttribute(arcs, 1));
-  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-  geo.setAttribute('aScatter', new THREE.BufferAttribute(scatters, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geo.setAttribute('aTangent', new THREE.BufferAttribute(tangent, 3));
+  geo.setAttribute('aArc', new THREE.BufferAttribute(arc, 1));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
+  geo.setAttribute('aDrift', new THREE.BufferAttribute(drift, 3));
   return geo;
 }
-
-// 15 individual fiber-optic strands spanning outer hairlines (-1..+1) to bright central core (0).
-const STRAND_SPECS = Array.from({ length: 15 }, (_, i) => {
-  const lane = (i / 14) * 2 - 1;
-  const centerBias = 1 - Math.abs(lane);
-  return {
-    lane,
-    width: 2.0 + centerBias * 3.1,
-    twist: (i % 5) * 0.45,
-    opacity: 0.2 + centerBias * 0.34,
-  };
-});
 
 interface SceneProps {
   containerRef: RefObject<HTMLDivElement | null>;
   stickyRef: RefObject<HTMLDivElement | null>;
   points3d: Point3D[];
   width: number;
+  endY: number;
   animate: boolean;
 }
 
-function LightStream({ containerRef, stickyRef, points3d, width, animate }: SceneProps) {
+function FlowFieldRenderer({ containerRef, stickyRef, points3d, width, endY, animate }: SceneProps) {
+  const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const dpr = useThree((s) => s.viewport.dpr);
+
   const progressRef = useRef(animate ? 0 : 1);
   const lastTop = useRef<number | null>(null);
   const parallaxRef = useRef(0);
+  const pointerTarget = useRef(new THREE.Vector2(0, 0));
+  const pointerSmooth = useRef(new THREE.Vector2(0, 0));
   const isCompact = width < 768;
 
-  const {
-    ribbonGeo,
-    particleGeo,
-    sparkGeo,
-    sharedUniforms,
-    materials,
-    originSparkMat,
-    tailSparkMat,
-    originPt,
-    tailPt,
-  } = useMemo(() => {
+  // Track subtle desktop mouse movement (mouse only, never touch).
+  useEffect(() => {
+    if (!animate || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      pointerTarget.current.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [animate]);
+
+  const resources = useMemo(() => {
     const vectors = points3d.map((p) => new THREE.Vector3(p.x - width * 0.5, -p.y, p.z));
-    const curve = new THREE.CatmullRomCurve3(vectors, false, 'centripetal', 0.48);
+    const curve = new THREE.CatmullRomCurve3(vectors, false, 'chordal', 0.5);
+    const bundle = isCompact ? Math.min(width * 0.34, 175) : Math.min(width * 0.3, 420);
 
-    const ribbonGeo = buildRibbonGeometry(curve, RIBBON_SEGMENTS);
-    const particleGeo = buildParticleGeometry(curve, PARTICLE_COUNT, isCompact);
-    const sparkGeo = new THREE.PlaneGeometry(1, 1);
+    const strandGeo = buildBandGeometry(curve, makeStrands(isCompact ? 34 : 58));
+    const hazeGeo = buildBandGeometry(curve, [{ lane: 0, seed: 0.5, hue: 0 }]);
+    const dustGeo = buildDustGeometry(curve, isCompact ? 130 : 260, bundle);
 
-    const sharedUniforms = {
+    const shared = {
       uTime: { value: 0 },
       uProgress: { value: animate ? 0 : 1 },
       uParallax: { value: 0 },
+      uBundle: { value: bundle },
+      uPointer: { value: new THREE.Vector2(0, 0) },
     };
 
-    const scale = isCompact ? 0.55 : 1;
-    const spreadWidth = 135 * scale;
+    const additive = {
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    } as const;
 
-    const makeRibbonMaterial = (
-      mode: number,
-      ribbonWidth: number,
-      lane: number,
-      twist: number,
-      opacity: number,
-    ) =>
+    const strandMat = new THREE.ShaderMaterial({
+      ...additive,
+      vertexShader: BAND_VERTEX,
+      fragmentShader: STRAND_FRAGMENT,
+      uniforms: {
+        ...shared,
+        uThickness: { value: isCompact ? 0.9 : 1.05 },
+        uHaze: { value: 0 },
+        uOpacity: { value: 1.1 },
+      },
+    });
+
+    const makeHaze = (thickness: number, color: string, opacity: number) =>
       new THREE.ShaderMaterial({
-        vertexShader: RIBBON_VERTEX,
-        fragmentShader: RIBBON_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
+        ...additive,
+        vertexShader: BAND_VERTEX,
+        fragmentShader: HAZE_FRAGMENT,
         uniforms: {
-          uTime: sharedUniforms.uTime,
-          uProgress: sharedUniforms.uProgress,
-          uParallax: sharedUniforms.uParallax,
-          uMode: { value: mode },
-          uWidth: { value: ribbonWidth },
-          uSpread: { value: spreadWidth },
-          uLane: { value: lane },
-          uTwist: { value: twist },
+          ...shared,
+          uThickness: { value: thickness },
+          uHaze: { value: 1 },
+          uColor: { value: new THREE.Color(color) },
           uOpacity: { value: opacity },
         },
       });
 
-    // Dual atmospheric aurora washes (wide deep forest + mid chartreuse glow).
-    const hazeOuterMat = makeRibbonMaterial(0, 340 * scale, 0, 0, 0.42);
-    const hazeInnerMat = makeRibbonMaterial(0, 165 * scale, 0, 0, 0.48);
-    const strandMats = STRAND_SPECS.map((s) =>
-      makeRibbonMaterial(1, s.width * scale, s.lane, s.twist, s.opacity),
-    );
+    const hazeWide = makeHaze(bundle * 0.95, '#65a30d', 0.38);
+    const hazeCore = makeHaze(bundle * 0.52, '#bef264', 0.32);
 
-    const particleMat = new THREE.ShaderMaterial({
-      vertexShader: PARTICLE_VERTEX,
-      fragmentShader: PARTICLE_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: sharedUniforms.uTime,
-        uProgress: sharedUniforms.uProgress,
-        uParallax: sharedUniforms.uParallax,
-        uPixelRatio: { value: dpr },
-      },
+    const dustMat = new THREE.ShaderMaterial({
+      ...additive,
+      vertexShader: DUST_VERTEX,
+      fragmentShader: DUST_FRAGMENT,
+      uniforms: { ...shared, uPixelRatio: { value: dpr } },
     });
 
-    const makeSparkMat = () =>
-      new THREE.ShaderMaterial({
-        vertexShader: SPARK_VERTEX,
-        fragmentShader: SPARK_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: { uIntensity: { value: 0 } },
-      });
+    const flowScene = new THREE.Scene();
+    const hazeWideMesh = new THREE.Mesh(hazeGeo, hazeWide);
+    const hazeCoreMesh = new THREE.Mesh(hazeGeo, hazeCore);
+    const strandMesh = new THREE.Mesh(strandGeo, strandMat);
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    hazeWideMesh.frustumCulled = false;
+    hazeCoreMesh.frustumCulled = false;
+    strandMesh.frustumCulled = false;
+    dustPoints.frustumCulled = false;
+    flowScene.add(hazeWideMesh, hazeCoreMesh, strandMesh, dustPoints);
 
     return {
-      ribbonGeo,
-      particleGeo,
-      sparkGeo,
-      sharedUniforms,
-      materials: { hazeOuterMat, hazeInnerMat, strandMats, particleMat },
-      originSparkMat: makeSparkMat(),
-      tailSparkMat: makeSparkMat(),
-      originPt: curve.getPointAt(0.004),
-      tailPt: curve.getPointAt(0.994),
+      flowScene,
+      strandGeo,
+      hazeGeo,
+      dustGeo,
+      strandMat,
+      hazeWide,
+      hazeCore,
+      dustMat,
+      shared,
     };
   }, [points3d, width, isCompact, dpr, animate]);
 
-  useEffect(() => {
-    return () => {
-      ribbonGeo.dispose();
-      particleGeo.dispose();
-      sparkGeo.dispose();
-      materials.hazeOuterMat.dispose();
-      materials.hazeInnerMat.dispose();
-      materials.strandMats.forEach((m) => m.dispose());
-      materials.particleMat.dispose();
-      originSparkMat.dispose();
-      tailSparkMat.dispose();
-    };
-  }, [ribbonGeo, particleGeo, sparkGeo, materials, originSparkMat, tailSparkMat]);
-
-  const originSparkRef = useRef<THREE.Mesh>(null);
-  const tailSparkRef = useRef<THREE.Mesh>(null);
+  // Clean up all GPU resources on unmount.
+  useEffect(
+    () => () => {
+      resources.strandGeo.dispose();
+      resources.hazeGeo.dispose();
+      resources.dustGeo.dispose();
+      resources.strandMat.dispose();
+      resources.hazeWide.dispose();
+      resources.hazeCore.dispose();
+      resources.dustMat.dispose();
+    },
+    [resources],
+  );
 
   useFrame((_, delta) => {
     const container = containerRef.current;
@@ -447,92 +603,59 @@ function LightStream({ containerRef, stickyRef, points3d, width, animate }: Scen
     const sRect = sticky.getBoundingClientRect();
     const vh = window.innerHeight || sRect.height;
 
-    const scrollInside = sRect.top - cRect.top;
-    camera.position.y = -(scrollInside + sRect.height * 0.5);
+    // Align orthographic camera vertically with the sticky viewport inside the container.
+    const viewCenterY = sRect.top - cRect.top + sRect.height * 0.5;
+    camera.position.y = -viewCenterY;
 
-    if (animate) {
-      const span = Math.max(1, cRect.height - vh * 0.18);
-      const target = THREE.MathUtils.clamp((vh * 0.88 - cRect.top) / span, 0, 1);
-      progressRef.current = THREE.MathUtils.damp(progressRef.current, target, 6.5, dt);
+    const safeEndY = Math.max(1, endY);
+    const { shared, flowScene } = resources;
+
+    if (!animate) {
+      shared.uProgress.value = 1;
+      shared.uTime.value = 0;
+      shared.uParallax.value = 0;
+    } else {
+      const span = Math.max(1, safeEndY - vh * 0.15);
+      const targetProgress = THREE.MathUtils.clamp((vh * 0.9 - cRect.top) / span, 0, 1);
+      progressRef.current = THREE.MathUtils.damp(progressRef.current, targetProgress, 4.5, dt);
 
       const vel = lastTop.current === null ? 0 : (lastTop.current - cRect.top) / Math.max(0.008, dt);
       lastTop.current = cRect.top;
-      const targetParallax = THREE.MathUtils.clamp(vel * 0.012, -14, 14);
-      parallaxRef.current = THREE.MathUtils.damp(parallaxRef.current, targetParallax, 5, dt);
+      parallaxRef.current = THREE.MathUtils.damp(
+        parallaxRef.current,
+        THREE.MathUtils.clamp(vel * 0.012, -14, 14),
+        5,
+        dt,
+      );
 
-      sharedUniforms.uTime.value += dt;
-      sharedUniforms.uProgress.value = progressRef.current;
-      sharedUniforms.uParallax.value = parallaxRef.current;
+      pointerSmooth.current.x = THREE.MathUtils.damp(pointerSmooth.current.x, pointerTarget.current.x, 4, dt);
+      pointerSmooth.current.y = THREE.MathUtils.damp(pointerSmooth.current.y, pointerTarget.current.y, 4, dt);
 
-      const p = progressRef.current;
-      const originPulse =
-        THREE.MathUtils.smoothstep(p, 0.005, 0.05) * (1.0 - THREE.MathUtils.smoothstep(p, 0.08, 0.24) * 0.55);
-      if (originSparkMat.uniforms.uIntensity) originSparkMat.uniforms.uIntensity.value = originPulse;
-      if (originSparkRef.current) {
-        const s = (isCompact ? 46 : 68) * (0.45 + originPulse * 0.7);
-        originSparkRef.current.scale.set(s, s, 1);
-      }
-
-      const tailAppear = THREE.MathUtils.smoothstep(p, 0.88, 0.96);
-      const tailDissolve = 1.0 - THREE.MathUtils.smoothstep(p, 0.96, 1.0) * 0.68;
-      const tailInt = tailAppear * tailDissolve;
-      if (tailSparkMat.uniforms.uIntensity) tailSparkMat.uniforms.uIntensity.value = tailInt;
-      if (tailSparkRef.current) {
-        const s = (isCompact ? 40 : 60) * Math.max(0.2, tailDissolve);
-        tailSparkRef.current.scale.set(s, s, 1);
-      }
-    } else {
-      progressRef.current = 1;
-      sharedUniforms.uProgress.value = 1;
-      sharedUniforms.uTime.value = 0;
-      sharedUniforms.uParallax.value = 0;
-      if (originSparkMat.uniforms.uIntensity) originSparkMat.uniforms.uIntensity.value = 0.45;
-      if (tailSparkMat.uniforms.uIntensity) tailSparkMat.uniforms.uIntensity.value = 0.35;
-      if (originSparkRef.current) {
-        const s = isCompact ? 34 : 52;
-        originSparkRef.current.scale.set(s, s, 1);
-      }
-      if (tailSparkRef.current) {
-        const s = isCompact ? 28 : 44;
-        tailSparkRef.current.scale.set(s, s, 1);
-      }
+      shared.uTime.value += dt;
+      shared.uProgress.value = progressRef.current;
+      shared.uParallax.value = parallaxRef.current;
+      shared.uPointer.value.copy(pointerSmooth.current);
     }
-  });
 
-  return (
-    <>
-      <mesh geometry={ribbonGeo} material={materials.hazeOuterMat} frustumCulled={false} />
-      <mesh geometry={ribbonGeo} material={materials.hazeInnerMat} frustumCulled={false} />
-      {materials.strandMats.map((mat, i) => (
-        <mesh key={i} geometry={ribbonGeo} material={mat} frustumCulled={false} />
-      ))}
-      <points geometry={particleGeo} material={materials.particleMat} frustumCulled={false} />
-      <mesh
-        ref={originSparkRef}
-        position={[originPt.x, originPt.y, originPt.z]}
-        geometry={sparkGeo}
-        material={originSparkMat}
-        frustumCulled={false}
-      />
-      <mesh
-        ref={tailSparkRef}
-        position={[tailPt.x, tailPt.y, tailPt.z]}
-        geometry={sparkGeo}
-        material={tailSparkMat}
-        frustumCulled={false}
-      />
-    </>
-  );
+    gl.setRenderTarget(null);
+    gl.setClearColor(0x000000, 0);
+    gl.clear();
+    gl.render(flowScene, camera);
+  }, 1);
+
+  return null;
 }
 
 export default function PipelineScene({
   containerRef,
   points3d,
   width,
+  endY,
 }: {
   containerRef: RefObject<HTMLDivElement | null>;
   points3d: Point3D[];
   width: number;
+  endY: number;
 }) {
   const stickyRef = useRef<HTMLDivElement>(null);
   const animate = useMediaQuery(MOTION_OK);
@@ -544,15 +667,17 @@ export default function PipelineScene({
       <Canvas
         orthographic
         dpr={[1, 2]}
+        resize={{ scroll: false }}
         camera={{ near: 1, far: 1200, position: [0, 0, 450], zoom: 1 }}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
         style={{ pointerEvents: 'none' }}
       >
-        <LightStream
+        <FlowFieldRenderer
           containerRef={containerRef}
           stickyRef={stickyRef}
           points3d={points3d}
           width={width}
+          endY={endY}
           animate={animate}
         />
       </Canvas>
