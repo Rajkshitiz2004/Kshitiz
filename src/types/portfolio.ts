@@ -75,8 +75,10 @@ export interface Portfolio {
     /** Social card image URL. */
     image?: string;
   };
-  /** Image behind the whole site, path under /public. Omit for plain black. */
+  /** Image behind the whole site (or poster/fallback for backgroundVideo), path under /public. */
   background?: string;
+  /** Optional looping background video behind the whole site, path under /public. */
+  backgroundVideo?: string;
   /** Text typed by the loading terminal. Display only; nothing is run. */
   loader?: { command: string };
   identity: {

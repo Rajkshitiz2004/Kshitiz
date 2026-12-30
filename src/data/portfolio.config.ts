@@ -14,7 +14,8 @@ export const portfolio: Portfolio = {
       'Portfolio of Kshitiz Raj, a B.Tech Computer Science (AI & ML) student in Pune building full-stack and AI-powered applications.',
   },
 
-  background: '/assets/background.jpg',
+  background: '/assets/purple-desert-poster.jpg',
+  backgroundVideo: '/assets/purple-desert.mp4',
 
   loader: { command: 'npm install portfolio' },
 

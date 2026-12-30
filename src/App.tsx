@@ -12,10 +12,10 @@ import { Journey } from './sections/Journey';
 import { Education } from './sections/Education';
 import { Resume } from './sections/Resume';
 import { Contact } from './sections/Contact';
+import { Backdrop } from './components/ui/Backdrop';
 import { Pipeline } from './components/ui/Pipeline';
 import { StarStreaks } from './components/ui/StarStreaks';
 import { NovaCursor } from './components/ui/NovaCursor';
-import { portfolio } from './data/portfolio.config';
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -102,9 +102,7 @@ export default function App() {
       </a>
       <Preloader onDone={done} />
       <Navigation />
-      <div className="backdrop" aria-hidden="true">
-        {portfolio.background && <img src={portfolio.background} alt="" />}
-      </div>
+      <Backdrop />
       <StarStreaks />
       <NovaCursor />
       <main id="main" tabIndex={-1}>
